@@ -1,2 +1,1 @@
--- How many machines sit in stock now, by machine type? 
--- Tables: physical_unit, machine, machine_type.
+--	Q03 Investors and implied valuation

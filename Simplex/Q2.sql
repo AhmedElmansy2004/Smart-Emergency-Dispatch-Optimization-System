@@ -1,2 +1,1 @@
--- How many machines did Simplex sell, and what total revenue did the sales bring? 
--- Table: unit_sale.
+-- Q02 Monthly revenue by region

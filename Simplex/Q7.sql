@@ -1,2 +1,1 @@
--- Which five customers own the most machines, and how much did each customer spend? 
--- Tables: customer, unit_sale.
+-- Q07 Year-over-year growth per product line

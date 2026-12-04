@@ -1,2 +1,1 @@
--- What share of sold machines in each type needed a repair request within 12 months of the sale date? 
--- Tables: machine_type, machine, physical_unit, unit_sale, requests.
+	-- Q09 Sales streaks (gaps and islands)

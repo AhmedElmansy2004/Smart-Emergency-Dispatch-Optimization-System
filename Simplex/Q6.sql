@@ -1,2 +1,1 @@
--- Which loans fall due in the next 90 days, and what is the total principal per currency? 
--- Tables: loan, lender.
+	-- Q06 Customer concentration (running share)

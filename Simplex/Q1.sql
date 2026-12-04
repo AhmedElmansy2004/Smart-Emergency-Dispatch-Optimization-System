@@ -1,2 +1,1 @@
--- How much money did investors put in, and what share of Simplex do they own?
--- Tables: investment, investor.
+-- Q01 Where the money comes from (revenue by country)
