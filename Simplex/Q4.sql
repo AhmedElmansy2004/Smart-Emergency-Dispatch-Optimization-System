@@ -1,0 +1,2 @@
+-- Which repair requests are still open or in progress, how many days has each one waited, and which customer sent each one? 
+-- Tables: requests, unit_sale, customer.
