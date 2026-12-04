@@ -126,27 +126,35 @@ CREATE TABLE maintenance_branch (
 );
 
 CREATE TABLE branch_staff (
-    employee_id INT PRIMARY KEY,
+    employee_id INT NOT NULL,
     branch_id INT NOT NULL,
     start_date DATE NOT NULL,
-    FOREIGN KEY (employee_id) REFERENCES employees(employee_id),
-    FOREIGN KEY (branch_id) REFERENCES maintenance_branch(branch_id)
+
+    PRIMARY KEY (branch_id, employee_id),
+
+    FOREIGN KEY (employee_id)
+        REFERENCES employees(employee_id),
+
+    FOREIGN KEY (branch_id)
+        REFERENCES maintenance_branch(branch_id)
 );
 
 -- Repair requests
 
 CREATE TABLE requests (
     request_id INT AUTO_INCREMENT PRIMARY KEY,
-    unit_id INT NOT NULL,
-    branch_id INT NOT NULL,
-    employee_id INT,
     request_date DATE NOT NULL,
     assigned_date DATE,
     closed_date DATE,
     problem_description TEXT NOT NULL,
     status ENUM('open', 'in_progress', 'closed') NOT NULL,
-    FOREIGN KEY (unit_id) REFERENCES physical_unit(unit_id),
-    FOREIGN KEY (branch_id) REFERENCES maintenance_branch(branch_id),
+    customer_id INT NOT NULL,
+    unit_id INT NOT NULL,
+    branch_id INT NOT NULL,
+    employee_id INT,
+    FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
+    FOREIGN KEY (unit_id)     REFERENCES physical_unit(unit_id),
+    FOREIGN KEY (branch_id)   REFERENCES maintenance_branch(branch_id),
     FOREIGN KEY (employee_id) REFERENCES employees(employee_id)
 );
 
@@ -243,27 +251,3 @@ CREATE TABLE investment (
     FOREIGN KEY (investor_id) REFERENCES investor(investor_id)
 );
 
--- Product lines
-
-CREATE TABLE product_line (
-    line_id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(150) NOT NULL,
-    customer_group ENUM('school', 'factory') NOT NULL,
-    description TEXT
-);
-
-CREATE TABLE product_line_country (
-    line_id INT NOT NULL,
-    country VARCHAR(80) NOT NULL,
-    launch_date DATE,
-    PRIMARY KEY (line_id, country),
-    FOREIGN KEY (line_id) REFERENCES product_line(line_id)
-);
-
-CREATE TABLE product_line_machine (
-    line_id INT NOT NULL,
-    machine_id INT NOT NULL,
-    PRIMARY KEY (line_id, machine_id),
-    FOREIGN KEY (line_id) REFERENCES product_line(line_id),
-    FOREIGN KEY (machine_id) REFERENCES machine(machine_id)
-);
