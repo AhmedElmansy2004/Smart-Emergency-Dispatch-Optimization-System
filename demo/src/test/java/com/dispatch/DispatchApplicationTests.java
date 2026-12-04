@@ -1,10 +1,10 @@
-package com.example.demo;
+package com.dispatch;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class DemoApplicationTests {
+class DispatchApplicationTests {
 
 	@Test
 	void contextLoads() {
