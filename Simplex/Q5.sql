@@ -1,0 +1,2 @@
+-- What is the sales revenue for each month of the last 12 months? 
+-- Table: unit_sale.

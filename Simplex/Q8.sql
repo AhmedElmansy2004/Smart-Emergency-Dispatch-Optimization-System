@@ -1,0 +1,3 @@
+-- Which machine model sells best in each country? 
+-- Use a ranking window function per country. 
+-- Tables: unit_sale, physical_unit, machine, customer.

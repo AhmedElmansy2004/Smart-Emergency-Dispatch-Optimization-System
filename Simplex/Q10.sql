@@ -1,0 +1,2 @@
+-- Which suppliers provide components for the machines with the most repair requests? 
+-- Tables: supplier, component, machine_component, machine, physical_unit, requests.
