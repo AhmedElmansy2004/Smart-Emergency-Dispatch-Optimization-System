@@ -11,13 +11,6 @@ import java.util.Optional;
 public class UserRepository {
     private final JdbcClient jdbc;
 
-    public boolean existsByEmail(String email) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE email = :email)")
-                .param("email", email)
-                .query(Boolean.class)
-                .single();
-    }
-
     public Optional<User> findByEmail(String email) {
         return jdbc.sql("""
                         SELECT user_id, name, email, password AS password_hash, role 
