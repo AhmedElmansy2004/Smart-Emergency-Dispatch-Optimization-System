@@ -91,11 +91,11 @@ CREATE TABLE customer (
 );
 
 CREATE TABLE unit_sale (
-    sale_id INT AUTO_INCREMENT PRIMARY KEY,
     physical_unit_id INT NOT NULL UNIQUE,
     customer_id INT NOT NULL,
     sale_date DATE NOT NULL,
     sale_price DECIMAL(14,2) NOT NULL,
+    PRIMARY KEY (physical_unit_id, customer_id),
     FOREIGN KEY (physical_unit_id) REFERENCES physical_unit(unit_id),
     FOREIGN KEY (customer_id) REFERENCES customer(customer_id)
 );
