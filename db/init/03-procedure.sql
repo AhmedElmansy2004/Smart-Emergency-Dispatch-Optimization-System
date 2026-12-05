@@ -1,4 +1,4 @@
-DELIMITER / /
+DELIMITER $$
 
 CREATE PROCEDURE assign_next_incident()
 BEGIN
@@ -75,6 +75,6 @@ BEGIN
     END IF;
 
 
-END //
+END $$
 
-DELIMITER;
+DELIMITER ;
