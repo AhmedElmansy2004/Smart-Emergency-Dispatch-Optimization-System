@@ -1,4 +1,5 @@
 DROP PROCEDURE IF EXISTS assign_next_incident;
+DROP PROCEDURE IF EXISTS resolve_incident;
 
 DELIMITER $$
 
@@ -121,3 +122,61 @@ BEGIN
 END $$
 
 DELIMITER;
+
+
+
+DELIMITER $$
+
+-- Marks an incident as RESOLVED and frees its operator
+CREATE PROCEDURE resolve_incident(
+    IN p_incident_id VARCHAR(36),
+    IN p_operator_id VARCHAR(36)
+)
+BEGIN
+    DECLARE v_status VARCHAR(20) DEFAULT NULL;
+    DECLARE v_owner VARCHAR(36) DEFAULT NULL;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    START TRANSACTION;
+
+    -- 1. Lock the incident row (incident first, then operator, like assignment)
+    SELECT status, operator_id INTO v_status, v_owner
+    FROM incident
+    WHERE incident_id = p_incident_id
+    FOR UPDATE;
+
+    -- 2. Validate the request
+    IF v_status IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Incident not found';
+    END IF;
+
+    IF NOT (v_owner <=> p_operator_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Incident is not assigned to this operator';
+    END IF;
+
+    IF v_status <> 'ARRIVED' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Incident must be ARRIVED before it can be resolved';
+    END IF;
+
+    -- 3. Close the incident (active_operator becomes NULL automatically)
+    UPDATE incident
+    SET status = 'RESOLVED', resolved_at = NOW(3)
+    WHERE incident_id = p_incident_id;
+
+    -- 4. Free the operator (the history trigger fires here)
+    UPDATE operator
+    SET status = 'AVAILABLE'
+    WHERE operator_id = p_operator_id AND status = 'BUSY';
+
+    COMMIT;
+    SELECT p_incident_id AS incident_id, p_operator_id AS operator_id;
+END $$
+
+DELIMITER ;
