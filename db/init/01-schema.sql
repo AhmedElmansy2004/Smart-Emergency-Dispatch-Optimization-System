@@ -75,7 +75,31 @@ CREATE TABLE incident (
     resolved_at DATETIME(3),
     FOREIGN KEY (citizen_id) REFERENCES users (user_id),
     FOREIGN KEY (operator_id) REFERENCES operator (operator_id),
-    UNIQUE KEY uq_active_operator (active_operator) -- ADDED UNIQUE INDEX FOR SAFETY NET
+    UNIQUE KEY uq_active_operator (active_operator), -- ADDED UNIQUE INDEX FOR SAFETY NET
+    CONSTRAINT chk_incident_state CHECK (
+        (
+            status = 'PENDING'
+            AND operator_id IS NULL
+            AND assigned_at IS NULL
+        )
+        OR (
+            status = 'ASSIGNED'
+            AND operator_id IS NOT NULL
+            AND assigned_at IS NOT NULL
+            AND arrived_at IS NULL
+        )
+        OR (
+            status = 'ARRIVED'
+            AND operator_id IS NOT NULL
+            AND arrived_at IS NOT NULL
+            AND resolved_at IS NULL
+        )
+        OR (
+            status = 'RESOLVED'
+            AND operator_id IS NOT NULL
+            AND resolved_at IS NOT NULL
+        )
+    )
 );
 
 -- CONFIG TABLES

@@ -1,4 +1,5 @@
 DROP PROCEDURE IF EXISTS assign_next_incident;
+
 DROP PROCEDURE IF EXISTS resolve_incident;
 
 DELIMITER $$
@@ -121,9 +122,7 @@ BEGIN
     END IF;
 END $$
 
-DELIMITER;
-
-
+DELIMITER ;
 
 DELIMITER $$
 
@@ -135,6 +134,7 @@ CREATE PROCEDURE resolve_incident(
 BEGIN
     DECLARE v_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_owner VARCHAR(36) DEFAULT NULL;
+    DECLARE v_op_status VARCHAR(20) DEFAULT NULL;
 
     DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -165,12 +165,26 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Incident must be ARRIVED before it can be resolved';
     END IF;
 
-    -- 3. Close the incident (active_operator becomes NULL automatically)
+    -- 3. Lock the operator row and validate it
+    SELECT status INTO v_op_status
+    FROM operator
+    WHERE operator_id = p_operator_id
+    FOR UPDATE;
+
+    IF v_op_status IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Operator not found';
+    END IF;
+
+    IF v_op_status <> 'BUSY' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Operator must be BUSY before resolving an incident';
+    END IF;
+
+    -- 4. Close the incident (active_operator becomes NULL automatically)
     UPDATE incident
     SET status = 'RESOLVED', resolved_at = NOW(3)
     WHERE incident_id = p_incident_id;
 
-    -- 4. Free the operator (the history trigger fires here)
+    -- 5. Free the operator (the history trigger fires here)
     UPDATE operator
     SET status = 'AVAILABLE'
     WHERE operator_id = p_operator_id AND status = 'BUSY';
