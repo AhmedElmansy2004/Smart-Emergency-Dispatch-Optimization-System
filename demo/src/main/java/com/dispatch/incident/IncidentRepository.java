@@ -85,14 +85,13 @@ public class IncidentRepository {
                 .update();
     }
 
-    public int markResolved(String incidentId, String operatorId) {
+    public ResolveResult markResolved(String incidentId, String operatorId) {
         return jdbc.sql("""
-                    UPDATE incident
-                    SET status = 'RESOLVED', resolved_at = NOW(3)
-                    WHERE incident_id = :id AND operator_id = :operatorId AND status = 'ARRIVED'
+                    CALL resolve_incident(:incidentId, :operatorId)
                     """)
-                .param("id", incidentId)
+                .param("incidentId", incidentId)
                 .param("operatorId", operatorId)
-                .update();
+                .query(ResolveResult.class)
+                .single();
     }
 }

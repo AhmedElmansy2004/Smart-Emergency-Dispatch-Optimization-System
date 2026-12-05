@@ -4,10 +4,9 @@ import com.dispatch.common.exception.ConflictException;
 import com.dispatch.common.exception.NotFoundException;
 import com.dispatch.dispatch.DispatchRequester;
 import com.dispatch.incident.dto.ReportIncidentRequest;
-import com.dispatch.operator.OperatorRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +16,6 @@ import java.util.UUID;
 public class IncidentService {
     private final  IncidentRepository incidentRepository;
     private final DispatchRequester dispatchRequester;
-    private final OperatorRepository operatorRepository;
 
     public Incident report(String citizenId, ReportIncidentRequest request) {
         String id = UUID.randomUUID().toString();
@@ -43,18 +41,12 @@ public class IncidentService {
         return incidentRepository.findById(incidentId).orElseThrow();
     }
 
-    @Transactional
     public Incident resolve(String operatorId, String incidentId) {
-        int changed = incidentRepository.markResolved(incidentId, operatorId);
-        if (changed == 0) {
-            throw explainFailure(incidentId, operatorId, IncidentStatus.ARRIVED, "resolve");
+        try {
+            incidentRepository.markResolved(incidentId, operatorId);
+        } catch (DataAccessException e) {
+            throw translateResolveError(e);
         }
-
-        int changedOp = operatorRepository.setAvailable(operatorId);
-        if (changedOp == 0) {
-            throw new IllegalStateException("Operator " + operatorId + " was not BUSY");
-        }
-
         dispatchRequester.requestDispatch();
         return incidentRepository.findById(incidentId).orElseThrow();
     }
@@ -66,5 +58,16 @@ public class IncidentService {
         }
         return new ConflictException("Cannot " + action + " an incident that is "
                 + incident.status() + " (must be " + stat + ")");
+    }
+
+    private RuntimeException translateResolveError(DataAccessException e) {
+        String message = e.getMostSpecificCause().getMessage();
+        if (message.contains("Incident not found") || message.contains("not assigned to this operator")) {
+            return new NotFoundException("Incident not found");
+        }
+        if (message.contains("must be ARRIVED")) {
+            return new ConflictException("Cannot resolve an incident that is not ARRIVED");
+        }
+        return e;
     }
 }
