@@ -3,6 +3,7 @@ package com.dispatch.operator;
 import com.dispatch.common.exception.BadRequestException;
 import com.dispatch.common.exception.ConflictException;
 import com.dispatch.common.exception.NotFoundException;
+import com.dispatch.dispatch.DispatchRequester;
 import com.dispatch.incident.Incident;
 import com.dispatch.incident.IncidentRepository;
 import com.dispatch.operator.dto.DutyRequest;
@@ -17,7 +18,9 @@ import java.util.Optional;
 public class OperatorService {
     private final OperatorRepository operatorRepository;
     private final IncidentRepository incidentRepository;
+    private final DispatchRequester dispatchRequester;
 
+    // only one write
     public Operator setDuty(String operatorId, DutyRequest request) {
         if (request.onDuty()) {
             if (request.latitude() == null || request.longitude() == null) {
@@ -27,7 +30,7 @@ public class OperatorService {
             if (changed == 0) {
                 throw new ConflictException("Already on duty");
             }
-            // TODO (dispatch step): try to assign a pending incident to this operator
+            dispatchRequester.requestDispatch();
         } else {
             int changed = operatorRepository.goOffDuty(operatorId);
             if (changed == 0) {

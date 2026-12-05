@@ -1,4 +1,7 @@
 package com.dispatch.dispatch;
 
-public class AssignmentResult {
+public record AssignmentResult(String incidentId, String operatorId) {
+    public boolean assigned() {
+        return incidentId != null && operatorId != null;
+    }
 }
