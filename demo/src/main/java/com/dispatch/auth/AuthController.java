@@ -5,6 +5,7 @@ import com.dispatch.auth.dto.LoginRequest;
 import com.dispatch.auth.dto.SignupRequest;
 import com.dispatch.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @Tag(name = "Auth", description = "Sign up and log in")
+@SecurityRequirements
 public class AuthController {
     private final AuthService authService;
 
