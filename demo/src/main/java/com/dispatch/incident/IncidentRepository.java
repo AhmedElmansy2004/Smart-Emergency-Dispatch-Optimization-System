@@ -73,4 +73,26 @@ public class IncidentRepository {
                 .query(Incident.class)
                 .optional();
     }
+
+    public int markArrived(String incidentId, String operatorId) {
+        return jdbc.sql("""
+                    UPDATE incident
+                    SET status = 'ARRIVED', arrived_at = NOW(3)
+                    WHERE incident_id = :id AND operator_id = :operatorId AND status = 'ASSIGNED'
+                    """)
+                .param("id", incidentId)
+                .param("operatorId", operatorId)
+                .update();
+    }
+
+    public int markResolved(String incidentId, String operatorId) {
+        return jdbc.sql("""
+                    UPDATE incident
+                    SET status = 'RESOLVED', resolved_at = NOW(3)
+                    WHERE incident_id = :id AND operator_id = :operatorId AND status = 'ARRIVED'
+                    """)
+                .param("id", incidentId)
+                .param("operatorId", operatorId)
+                .update();
+    }
 }

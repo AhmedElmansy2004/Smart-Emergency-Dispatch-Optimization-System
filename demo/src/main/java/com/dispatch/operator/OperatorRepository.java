@@ -65,4 +65,15 @@ public class OperatorRepository {
                 .param("lng", lng)
                 .update();
     }
+
+    // when incident resolved
+    public int setAvailable(String operatorId) {
+        return jdbc.sql("""
+                    UPDATE operator
+                    SET status = 'AVAILABLE'
+                    WHERE operator_id = :id AND status = 'BUSY'
+                    """)
+                .param("id", operatorId)
+                .update();
+    }
 }

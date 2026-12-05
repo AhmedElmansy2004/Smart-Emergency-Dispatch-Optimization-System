@@ -25,6 +25,7 @@ public class SecurityConfig {
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/incidents").hasRole("CITIZEN")
                         .requestMatchers(HttpMethod.GET,  "/api/incidents/mine").hasRole("CITIZEN")
+                        .requestMatchers(HttpMethod.POST, "/api/incidents/*/arrive", "/api/incidents/*/resolve").hasRole("OPERATOR")
                         .requestMatchers("/api/operators/**").hasRole("OPERATOR")
                         .anyRequest().authenticated()
                 )

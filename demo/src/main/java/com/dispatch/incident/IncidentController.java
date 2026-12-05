@@ -36,4 +36,16 @@ public class IncidentController {
                 .toList();
         return ResponseEntity.ok(incidents);
     }
+
+    @Operation(summary = "Mark my assigned incident as arrived (operator)")
+    @PostMapping("/{id}/arrive")
+    public ResponseEntity<IncidentResponse> arrive(Authentication auth, @PathVariable String id) {
+        return ResponseEntity.ok(IncidentResponse.from(incidentService.arrive(auth.getName(), id)));
+    }
+
+    @Operation(summary = "Resolve my incident; I become available again (operator)")
+    @PostMapping("/{id}/resolve")
+    public ResponseEntity<IncidentResponse> resolve(Authentication auth, @PathVariable String id) {
+        return ResponseEntity.ok(IncidentResponse.from(incidentService.resolve(auth.getName(), id)));
+    }
 }
