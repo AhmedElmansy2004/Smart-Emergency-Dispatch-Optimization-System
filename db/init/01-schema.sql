@@ -1,7 +1,13 @@
+DROP TABLE IF EXISTS incident;
+DROP TABLE IF EXISTS operator_history;
+DROP TABLE IF EXISTS operator;
+DROP TABLE IF EXISTS dispatch_config;
+DROP TABLE IF EXISTS users;
+
 CREATE TABLE users (
     user_id VARCHAR(36) PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
     password CHAR(60) NOT NULL,
     role ENUM(
         'OPERATOR',
@@ -33,7 +39,7 @@ CREATE TABLE operator_history (
     operator_id VARCHAR(36),
     start_at DATETIME(3) NOT NULL,
     end_at DATETIME(3) NOT NULL,
-    status ENUM('AVAILABLE', 'BUSY'),
+    status ENUM('AVAILABLE', 'BUSY') NOT NULL,
     PRIMARY KEY (operator_id, start_at),
     FOREIGN KEY (operator_id) REFERENCES operator (operator_id)
 );
@@ -42,10 +48,12 @@ CREATE TABLE incident (
     incident_id VARCHAR(36) PRIMARY KEY,
     citizen_id VARCHAR(36) NOT NULL,
     operator_id VARCHAR(36),
-    active_operator VARCHAR(36),
+    active_operator VARCHAR(36) GENERATED ALWAYS AS (
+        IF(status IN ('ASSIGNED', 'ARRIVED'), operator_id, NULL )
+    ) STORED,
     location_longitude DECIMAL(9, 6) NOT NULL,
     location_latitude DECIMAL(9, 6) NOT NULL,
-    severity TINYINT NOT NULL,
+    severity TINYINT NOT NULL CHECK (severity BETWEEN 1 AND 5),
     description VARCHAR(500) NOT NULL,
     status ENUM(
         'PENDING',
@@ -70,3 +78,7 @@ CREATE TABLE dispatch_config (
 );
 
 INSERT INTO dispatch_config VALUES ('AGING_RATE_PER_MIN', 0.5000);
+
+CREATE INDEX idx_operator_status ON operator (status);
+
+CREATE INDEX idx_incident_status ON incident (status, reported_at);
