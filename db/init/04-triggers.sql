@@ -1,28 +1,5 @@
-
-
 DELIMITER //
-CREATE TRIGGER update_active_operator
-BEFORE UPDATE
-ON incident
-FOR EACH ROW
-BEGIN
 
-    -- if incident is active =>
-    IF NEW.status IN ('ASSIGNED', 'ARRIVED') AND NEW.operator_id IS NOT NULL THEN
-        SET NEW.active_operator = NEW.operator_id;
-
-    -- if incident is resolved => 
-    ELSEIF NEW.status IN ('RESOLVED', 'PENDING') THEN
-        SET NEW.active_operator = NULL;
-
-    END IF;
-
-END //
-DELIMITER ;
-
-
-
-DELIMITER //
 CREATE TRIGGER update_operator_history
 AFTER UPDATE
 ON operator
@@ -46,4 +23,5 @@ BEGIN
     END IF;
 
 END //
+
 DELIMITER ;

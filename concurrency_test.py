@@ -1,79 +1,144 @@
-import mysql.connector
-from concurrent.futures import ThreadPoolExecutor
-import time
+import sys
 import threading
+import time
+from typing import Any, Optional
 
-# --- CONFIGURATION ---
-# Change these to match your Docker MySQL setup!
+import mysql.connector
+
 DB_CONFIG = {
     'host': '127.0.0.1',
-    'port': 3307,
-    'user': 'root',          # Change if your user is different
-    'password': 'secret',  # Change to your MySQL root password
-    'database': 'dispatch_db' # Change to your actual database name
+    'port': 3308,
+    'user': 'root',
+    'password': 'secret',
+    'database': 'dispatch_db',
 }
 
-NUM_THREADS = 60
+NUM_THREADS = 100
 
-# --- THE WORKER FUNCTION ---
-def attempt_dispatch(thread_id):
-    """
-    Each thread gets its OWN connection. This is critical! 
-    If they share a connection, they share a transaction, which ruins the test.
-    """
-    conn = None
-    cursor = None
+# Workers plus the main thread, so everyone fires together
+barrier = threading.Barrier(NUM_THREADS + 1)
+
+# Each slot holds (status, payload, elapsed_seconds) for one worker
+results: list[Optional[tuple[str, Any, float]]] = [None] * NUM_THREADS
+
+
+def attempt_dispatch(i: int) -> None:
+    """Connect, wait at the barrier, then call the assignment procedure once."""
+    conn = cursor = None
+    synchronized = False
     try:
-        # 1. Open a fresh connection for this thread
+        # Connect before the barrier so setup time doesn't stagger the calls
         conn = mysql.connector.connect(**DB_CONFIG)
         cursor = conn.cursor()
 
-        # 2. Call your stored procedure
-        cursor.callproc('assign_next_incident')
-                # 3. Fetch the result (incident_id, operator_id)
+        # Wait until every worker and the main thread are ready
+        barrier.wait(timeout=60)
+        synchronized = True
+
+        # Call the procedure and time it
+        t0 = time.perf_counter()
+        cursor.execute("CALL assign_next_incident()")
+
+        # Walk every result set and keep the first row found
         row = None
-        for res in cursor.stored_results():
-            fetched = res.fetchone()
-            if fetched is not None:
-                row = tuple(fetched)          # normalise to a plain tuple
+        while True:
+            if cursor.with_rows:  # type: ignore[attr-defined]
+                rows = cursor.fetchall()
+                if row is None and rows:
+                    row = rows[0]
+            if not cursor.nextset():  # type: ignore[attr-defined]
+                break
+        elapsed = time.perf_counter() - t0
 
-        if row is not None and row[0] is not None:
-            return f"Thread {thread_id}: SUCCESS (Assigned Incident {row[0]} to Operator {row[1]})"
+        # Classify the outcome
+        if row and row[0] is not None: # type: ignore
+            results[i] = ("SUCCESS", row, elapsed)
         else:
-            return f"Thread {thread_id}: EMPTY (No pending incidents or no free operators)"
-
+            results[i] = ("EMPTY", None, elapsed)
+    except threading.BrokenBarrierError:
+        results[i] = ("ERROR", "synchronized start aborted before all workers were ready", 0.0)
     except mysql.connector.Error as err:
-        return f"Thread {thread_id}: ERROR ({err})"
+        # Abort the barrier so other workers don't hang if setup failed
+        if not synchronized:
+            barrier.abort()
+        results[i] = ("ERROR", f"{err.errno}: {err.msg}", 0.0)
+    except Exception as err:
+        if not synchronized:
+            barrier.abort()
+        results[i] = ("ERROR", f"{type(err).__name__}: {err}", 0.0)
     finally:
-        # 4. ALWAYS close the connection to prevent pool exhaustion
-        if cursor: cursor.close()
-        if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
-# --- MAIN EXECUTION ---
+
+def verify_active_assignments() -> Optional[bool]:
+    """Check that no operator holds more than one active incident."""
+    conn = cursor = None
+    try:
+        conn = mysql.connector.connect(**DB_CONFIG)
+        cursor = conn.cursor()
+
+        # Operators with more than one active incident (should be none)
+        cursor.execute("""
+            SELECT operator_id, COUNT(*) AS assignment_count
+            FROM incident
+            WHERE status IN ('ASSIGNED', 'ARRIVED')
+            GROUP BY operator_id
+            HAVING COUNT(*) > 1
+        """)
+        duplicates = cursor.fetchall()
+
+        if duplicates:
+            print(f"Active assignment verification: FAIL ({len(duplicates)} duplicate operator(s))")
+            for operator_id, count in duplicates:  # type: ignore[misc]
+                print(f"  operator {operator_id}: {count} active incidents")
+            return False
+        print("Active assignment verification: PASS (no duplicate active operator assignments)")
+        return True
+    except mysql.connector.Error as err:
+        print(f"Active assignment verification: ERROR ({err.errno}: {err.msg})")
+        return None
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
 if __name__ == "__main__":
-    print(f"Starting Concurrency Test with {NUM_THREADS} simultaneous threads...")
-    print("Waiting for all threads to fire at once...\n")
-    start_time = time.time()
-    # ThreadPoolExecutor handles the heavy lifting of creating 60 threads
-    with ThreadPoolExecutor(max_workers=NUM_THREADS) as executor:
-        # Submit all 60 tasks at the exact same time
-        futures = [executor.submit(attempt_dispatch, i) for i in range(NUM_THREADS)]
-        # Collect results as they finish
-        results = [f.result() for f in futures]
-    end_time = time.time()
-    # --- PRINT SUMMARY ---
-    successes = sum(1 for r in results if "SUCCESS" in r)
-    empties = sum(1 for r in results if "EMPTY" in r)
-    errors = sum(1 for r in results if "ERROR" in r)
+    # Start all workers; each connects and then waits at the barrier
+    threads = [threading.Thread(target=attempt_dispatch, args=(i,)) for i in range(NUM_THREADS)]
+    for t in threads:
+        t.start()
+
+    # Release everyone at once, then start the clock
+    try:
+        barrier.wait(timeout=60)
+    except threading.BrokenBarrierError:
+        print("Synchronized start failed; at least one worker could not become ready.")
+    start = time.perf_counter()
+
+    for t in threads:
+        t.join()
+    total = time.perf_counter() - start
+
+    # Split results by outcome
+    ok = [r for r in results if r and r[0] == "SUCCESS"]
+    empty = [r for r in results if r and r[0] == "EMPTY"]
+    err = [r for r in results if r and r[0] == "ERROR"]
+
+    # Print the summary
     print("-" * 50)
-    print("TEST RESULTS:")
-    print(f"Successful Assignments: {successes}")
-    print(f"Empty (Nothing to assign): {empties}")
-    print(f"Errors/Deadlocks: {errors}")
-    print(f"Total Time: {end_time - start_time:.3f} seconds")
-    print("-" * 50)
-    if errors > 0:
-        print("\nERRORS DETECTED! Print the first few errors below:")
-        for r in results:
-            if "ERROR" in r:
-                print(r)
+    print(f"Successful: {len(ok)}   Empty: {len(empty)}   Errors: {len(err)}")
+    print(f"Total time: {total:.3f}s")
+    for _, row, elapsed in ok:
+        print(f"Assigned incident {row[0]} to operator {row[1]} ({elapsed:.3f}s)")
+    for _, message, _ in err:
+        print(f"Worker error: {message}")
+
+    # Prove there are no double assignments
+    verification = verify_active_assignments()
+    if err or verification is not True:
+        sys.exit(1)

@@ -1,7 +1,11 @@
 DROP TABLE IF EXISTS incident;
+
 DROP TABLE IF EXISTS operator_history;
+
 DROP TABLE IF EXISTS operator;
+
 DROP TABLE IF EXISTS dispatch_config;
+
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
@@ -49,7 +53,11 @@ CREATE TABLE incident (
     citizen_id VARCHAR(36) NOT NULL,
     operator_id VARCHAR(36),
     active_operator VARCHAR(36) GENERATED ALWAYS AS (
-        IF(status IN ('ASSIGNED', 'ARRIVED'), operator_id, NULL )
+        IF(
+            status IN ('ASSIGNED', 'ARRIVED'),
+            operator_id,
+            NULL
+        )
     ) STORED,
     location_longitude DECIMAL(9, 6) NOT NULL,
     location_latitude DECIMAL(9, 6) NOT NULL,
@@ -82,3 +90,5 @@ INSERT INTO dispatch_config VALUES ('AGING_RATE_PER_MIN', 0.5000);
 CREATE INDEX idx_operator_status ON operator (status);
 
 CREATE INDEX idx_incident_status ON incident (status, reported_at);
+
+CREATE INDEX idx_history_open ON operator_history (operator_id, end_at);
