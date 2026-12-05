@@ -2,6 +2,7 @@ package com.dispatch.incident;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 
 public record Incident(
         String incidentId,
@@ -14,8 +15,8 @@ public record Incident(
         int severity,
         String description,
         IncidentStatus status,
-        Instant reportedAt,
-        Instant assignedAt,
-        Instant arrivedAt,
-        Instant resolvedAt
+        LocalDateTime reportedAt,
+        LocalDateTime assignedAt,
+        LocalDateTime arrivedAt,
+        LocalDateTime resolvedAt
 ) { }

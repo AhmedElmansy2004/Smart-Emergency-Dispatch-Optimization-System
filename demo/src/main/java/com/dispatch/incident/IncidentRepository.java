@@ -59,4 +59,18 @@ public class IncidentRepository {
                 .query(Incident.class)
                 .list();
     }
+
+    public Optional<Incident> findActiveByOperator(String operatorId){
+        return jdbc.sql("""
+                        SELECT incident_id, citizen_id, operator_id,
+                                location_latitude, location_longitude,
+                                severity, description, status,
+                                reported_at, assigned_at, arrived_at, resolved_at
+                        FROM incident
+                        WHERE operator_id = :operatorId AND status IN ('ASSIGNED', 'ARRIVED')
+                        """)
+                .param("operatorId", operatorId)
+                .query(Incident.class)
+                .optional();
+    }
 }

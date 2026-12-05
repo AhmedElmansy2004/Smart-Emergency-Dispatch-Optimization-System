@@ -5,6 +5,8 @@ import com.dispatch.incident.IncidentStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 public record IncidentResponse(
         String incidentId,
@@ -30,11 +32,15 @@ public record IncidentResponse(
                 incident.severity(),
                 incident.description(),
                 incident.status(),
-                incident.reportedAt(),
-                incident.assignedAt(),
-                incident.arrivedAt(),
-                incident.resolvedAt()
+                utc(incident.reportedAt()),
+                utc(incident.assignedAt()),
+                utc(incident.arrivedAt()),
+                utc(incident.resolvedAt())
         );
+    }
+
+    private static Instant utc(LocalDateTime time) {
+        return time == null ? null : time.toInstant(ZoneOffset.UTC);
     }
 
 }
