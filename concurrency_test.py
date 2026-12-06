@@ -10,7 +10,7 @@ DB_CONFIG = {
     'port': 3308,
     'user': 'root',
     'password': 'secret',
-    'database': 'dispatch_db',
+    'database': 'dispatch',
 }
 
 NUM_THREADS = 100

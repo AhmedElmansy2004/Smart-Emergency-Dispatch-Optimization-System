@@ -3,8 +3,8 @@
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT INTO users (user_id, name, email, password, role) VALUES
-('u-admin-1', 'Sara Admin', 'sara.admin@crovia.test', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234', 'ADMIN'),
-('u-admin-2', 'Mazen Admin', 'mazen.admin@crovia.test', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234', 'ADMIN'),
+('u-admin-1', 'Sara Admin', 'sara.admin@crovia.test', '$2a$10$0/mb9d2wnAvZpkWoHgqW3.gjI./aW6yuTVJT6i/DNKV4QNE59COGq', 'ADMIN'),
+('u-admin-2', 'Mazen Admin', 'mazen.admin@crovia.test', '$2a$10$0/mb9d2wnAvZpkWoHgqW3.gjI./aW6yuTVJT6i/DNKV4QNE59COGq', 'ADMIN'),
 ('u-op-1', 'Operator 1', 'operator1@crovia.test', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234', 'OPERATOR'),
 ('u-op-2', 'Operator 2', 'operator2@crovia.test', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234', 'OPERATOR'),
 ('u-op-3', 'Operator 3', 'operator3@crovia.test', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234', 'OPERATOR'),
