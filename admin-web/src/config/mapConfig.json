@@ -1,0 +1,57 @@
+{
+  "zoneName": "Alexandria · 2×2 km",
+  "center": [29.942, 31.2156],
+  "defaultZoom": 14.3,
+  "minZoom": 11.5,
+  "maxZoom": 18,
+  "bounds": {
+    "south": 31.15,
+    "west": 29.85,
+    "north": 31.29,
+    "east": 30.05
+  },
+  "operationalBox": {
+    "south": 31.2066,
+    "west": 29.9315,
+    "north": 31.2246,
+    "east": 29.9525
+  },
+  "routing": {
+    "primaryOsrm": "https://router.project-osrm.org/route/v1/driving",
+    "fallbackOsrm": "https://routing.openstreetmap.de/routed-car/route/v1/driving"
+  },
+  "styles": {
+    "light": {
+      "primaryVector": "https://tiles.openfreemap.org/styles/positron",
+      "fallbackRaster": [
+        "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
+        "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png",
+        "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png"
+      ],
+      "colors": {
+        "water": "#CFE4F5",
+        "land": "#F3F2EC",
+        "road": "#FFFFFF",
+        "arterial": "#F9E2A8",
+        "park": "#D6EED8",
+        "route": "#0071EC"
+      }
+    },
+    "dark": {
+      "primaryVector": "https://tiles.openfreemap.org/styles/dark",
+      "fallbackRaster": [
+        "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
+        "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
+        "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png"
+      ],
+      "colors": {
+        "water": "#13161B",
+        "land": "#1A1D22",
+        "road": "#272B33",
+        "arterial": "#3D3524",
+        "park": "#172B20",
+        "route": "#3F9EFF"
+      }
+    }
+  }
+}
