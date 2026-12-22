@@ -108,8 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         if (me.status === 'AVAILABLE') await api.setDuty(false);
       } catch (e) {
-        // An expired or invalid token means the server has already forgotten us: just log out.
-        if (!(e instanceof ApiError && e.status === 401)) throw e;
+        // An expired or invalid token (401), or an account that no longer exists (404, e.g. after a
+        // database reset), means the server has already forgotten us: just log out.
+        if (!(e instanceof ApiError && (e.status === 401 || e.status === 404))) throw e;
       }
     }
     setAuthToken(null);
