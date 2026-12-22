@@ -8,6 +8,7 @@ import asyncio
 import json
 import random
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -31,6 +32,7 @@ START_GAP = 0.02
 # counters printed while the test runs
 stats = {"resolved": 0, "errors": 0}
 operators = []
+timings = {}
 
 
 # one fake operator
@@ -68,24 +70,24 @@ class FakeOperator:
         # log in, or sign up the first time
         email = f"loadop{self.number}@test.com"
         try:
-            await self.client.login(email, PASSWORD)
+            await timed("login", self.client.login(email, PASSWORD))
         except aiohttp.ClientResponseError as e:
             if e.status != 401:
                 raise
-            await self.client.signup(f"Load Operator {self.number}", email, PASSWORD)
+            await timed("signup", self.client.signup(f"Load Operator {self.number}", email, PASSWORD))
 
         # connect first, so we don't miss an incident sent right after going on duty
-        self.ws = await self.client.connect_websocket()
+        self.ws = await timed("websocket", self.client.connect_websocket())
 
-        me = await self.client.get_me()
+        me = await timed("get_me", self.client.get_me())
         if me["status"] == "OFF_DUTY":
             # go on duty at a random street point
             self.lat, self.lng = self.streets.position(self.streets.random_node())
-            await self.client.go_on_duty(self.lat, self.lng)
+            await timed("go_on_duty", self.client.go_on_duty(self.lat, self.lng))
         else:
             # still on duty from an earlier run: continue from where we were
             self.lat, self.lng = float(me["latitude"]), float(me["longitude"])
-            incident = await self.client.get_assignment()
+            incident = await timed("get_assignment", self.client.get_assignment())
             if incident:
                 self.go_to(incident)
 
@@ -105,9 +107,9 @@ class FakeOperator:
             # the connection dropped: connect again
             await asyncio.sleep(1)
             try:
-                self.ws = await self.client.connect_websocket()
+                self.ws = await timed("websocket", self.client.connect_websocket())
                 # we may have missed an incident while we were not connected
-                incident = await self.client.get_assignment()
+                incident = await timed("get_assignment", self.client.get_assignment())
                 if incident:
                     self.go_to(incident)
             except (aiohttp.ClientError, asyncio.TimeoutError) as e:
@@ -124,7 +126,7 @@ class FakeOperator:
             self.lat, self.lng = self.route.position_at(self.driven)
 
             try:
-                await self.client.send_location(self.lat, self.lng)
+                await timed("send_location", self.client.send_location(self.lat, self.lng))
 
                 # reached the end of the trip
                 if self.driven >= self.route.length:
@@ -141,13 +143,13 @@ class FakeOperator:
         incident = self.incident
         try:
             if incident["status"] == "ASSIGNED":
-                await self.client.arrive(incident["incidentId"])
+                await timed("arrive", self.client.arrive(incident["incidentId"]))
                 incident["status"] = "ARRIVED"
 
             # time on scene
             await asyncio.sleep(random.uniform(config.ON_SCENE_MIN, config.ON_SCENE_MAX))
 
-            await self.client.resolve(incident["incidentId"])
+            await timed("resolve", self.client.resolve(incident["incidentId"]))
             stats["resolved"] += 1
         except aiohttp.ClientResponseError as e:
             # server problem: try again on the next tick
@@ -183,6 +185,24 @@ class FakeOperator:
     def error(self, where, e):
         stats["errors"] += 1
         print(f"operator {self.number}: {where} failed: {e}")
+
+
+# time one api call and remember how long it took in ms
+async def timed(name, call):
+    begin = time.perf_counter()
+    result = await call
+    timings.setdefault(name, []).append((time.perf_counter() - begin) * 1000)
+    return result
+
+
+# print the count, average, p95 and max time of each api call
+def print_timings():
+    print(f"{'call':<16}{'count':>8}{'avg ms':>10}{'p95 ms':>10}{'max ms':>10}")
+    for name, times in timings.items():
+        times = sorted(times)
+        avg = sum(times) / len(times)
+        p95 = times[int(0.95 * (len(times) - 1))]
+        print(f"{name:<16}{len(times):>8}{avg:>10.1f}{p95:>10.1f}{times[-1]:>10.1f}")
 
 
 # start an operator after a short wait
@@ -239,3 +259,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     print(f"stopped. resolved: {stats['resolved']}   errors: {stats['errors']}")
+    print_timings()
