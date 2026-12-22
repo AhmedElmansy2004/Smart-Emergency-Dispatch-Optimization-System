@@ -4,55 +4,15 @@ Changes the mobile app needs from other parts of the system, found while buildin
 
 ---
 
-## 1. Let an operator go off duty after resolving
+## 1. Optional: a short break after resolving
 
-**Where:** database procedures (`db/init/03-procedure.sql`) and backend (`demo/`)
+**Where:** database procedures (`db/init/03-procedure.sql`)
 
-**Problem:** `resolve_incident` sets the operator to `AVAILABLE`, and `IncidentService.resolve` runs the
-dispatcher straight after. While incidents are waiting, the operator is assigned a new one within
-milliseconds, before they can tap "Go off duty". `PUT /api/operators/me/duty` then answers 409
-"Cannot go off duty while handling an incident". While there are pending incidents, an operator can
-never leave.
+"Resolve and go off duty" on the on scene sheet already lets an operator leave while incidents are waiting.
+"Go off duty" on the "Incident resolved" sheet still usually fails then (409), because dispatch assigns the
+operator a new incident within milliseconds of "Mark resolved".
 
-Two fixes. They work on their own or together.
-
-### Fix A: "Resolve and go off duty" in one step (recommended)
-
-The operator chooses when they resolve. The procedure sets `OFF_DUTY` instead of `AVAILABLE` in the same
-transaction, so the dispatcher never sees them as available.
-
-1. `resolve_incident`: add a third parameter and use it in step 5:
-
-   ```sql
-   CREATE PROCEDURE resolve_incident(
-       IN p_incident_id VARCHAR(36),
-       IN p_operator_id VARCHAR(36),
-       IN p_go_off_duty BOOLEAN
-   )
-   ...
-       -- 5. Free the operator, or take them off duty (the history trigger fires here)
-       UPDATE operator
-       SET status = IF(p_go_off_duty, 'OFF_DUTY', 'AVAILABLE')
-       WHERE operator_id = p_operator_id AND status = 'BUSY';
-   ```
-
-2. `IncidentRepository.markResolved`: `CALL resolve_incident(:incidentId, :operatorId, :goOffDuty)` and
-   pass the new `goOffDuty` parameter.
-3. New DTO `ResolveRequest(Boolean goOffDuty)`. `IncidentController.resolve` takes
-   `@RequestBody(required = false) ResolveRequest request`. A missing body or a missing field means `false`, so
-   existing clients keep working.
-4. `IncidentService.resolve(operatorId, incidentId, goOffDuty)` passes it through. Leave
-   `dispatchRequester.requestDispatch()` as is: the incident's other candidates still need a sweep.
-
-**Mobile side, when this lands:**
-
-- `api.resolve(incidentId, { goOffDuty })` sends `{ "goOffDuty": true }` (and the mock does the same).
-- The on scene sheet gets a second, secondary button, "Resolve and go off duty", under "Mark resolved". On
-  success, the operator lands on the off duty sheet.
-
-### Fix B: a short break after resolving
-
-`assign_next_incident` skips operators who resolved an incident in the last N seconds. That gives them time
+`assign_next_incident` could skip operators who resolved an incident in the last N seconds. That gives them time
 to tap "Go off duty" on the "Incident resolved" sheet. It doesn't delay operators who just went on duty,
 because the check looks at resolved incidents, not at the status change.
 
@@ -83,7 +43,7 @@ because the check looks at resolved incidents, not at the status change.
    10 s (`app.dispatch.sweep-ms`), so the break really lasts between 30 and 40 s.
 
 **Trade-off:** while every available operator is in their break, a new incident waits up to that long.
-That's why fix A is the main fix and fix B is a safety net.
+That's why it's optional: "Resolve and go off duty" already covers the case.
 
 **Mobile side:** nothing to change. The "Incident resolved" sheet already has "Go off duty", and it would
 then have time to work.

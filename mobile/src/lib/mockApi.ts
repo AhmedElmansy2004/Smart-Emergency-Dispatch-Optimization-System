@@ -336,15 +336,15 @@ export const mockApi = {
     return toIncident(incident);
   },
 
-  /** POST /api/incidents/{id}/resolve. The operator becomes AVAILABLE again. */
-  async resolve(incidentId: string): Promise<Incident> {
+  /** POST /api/incidents/{id}/resolve. The operator becomes AVAILABLE again, or OFF_DUTY with goOffDuty. */
+  async resolve(incidentId: string, { goOffDuty = false } = {}): Promise<Incident> {
     await delay();
     const operator = currentOperator();
     const incident = incidents.find((i) => i.incidentId === incidentId);
     if (!incident || incident.operatorId !== operator.operatorId) throw new ApiError('Incident not found', 404);
     if (incident.status !== 'ARRIVED') throw new ApiError('Cannot resolve an incident that is not ARRIVED', 409);
     Object.assign(incident, { status: 'RESOLVED', resolvedAt: nowIso() });
-    operator.status = 'AVAILABLE';
+    operator.status = goOffDuty ? 'OFF_DUTY' : 'AVAILABLE';
     return toIncident(incident);
   },
 };

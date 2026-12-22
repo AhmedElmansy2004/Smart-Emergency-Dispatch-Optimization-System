@@ -122,5 +122,7 @@ export const httpApi = {
 
   arrive: (incidentId: string) => request<Incident>('POST', `${incidentPath(incidentId)}/arrive`),
 
-  resolve: (incidentId: string) => request<Incident>('POST', `${incidentPath(incidentId)}/resolve`),
+  /** goOffDuty: the operator becomes OFF_DUTY instead of AVAILABLE, in the same transaction. */
+  resolve: (incidentId: string, { goOffDuty = false } = {}) =>
+    request<Incident>('POST', `${incidentPath(incidentId)}/resolve`, { goOffDuty }),
 };

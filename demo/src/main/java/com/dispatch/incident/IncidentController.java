@@ -2,6 +2,7 @@ package com.dispatch.incident;
 
 import com.dispatch.incident.dto.IncidentResponse;
 import com.dispatch.incident.dto.ReportIncidentRequest;
+import com.dispatch.incident.dto.ResolveRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -43,9 +44,11 @@ public class IncidentController {
         return ResponseEntity.ok(IncidentResponse.from(incidentService.arrive(auth.getName(), id)));
     }
 
-    @Operation(summary = "Resolve my incident; I become available again (operator)")
+    @Operation(summary = "Resolve my incident; I become available again, or off duty with goOffDuty (operator)")
     @PostMapping("/{id}/resolve")
-    public ResponseEntity<IncidentResponse> resolve(Authentication auth, @PathVariable String id) {
-        return ResponseEntity.ok(IncidentResponse.from(incidentService.resolve(auth.getName(), id)));
+    public ResponseEntity<IncidentResponse> resolve(Authentication auth, @PathVariable String id,
+                                                    @RequestBody(required = false) ResolveRequest request) {
+        boolean goOffDuty = request != null && Boolean.TRUE.equals(request.goOffDuty());
+        return ResponseEntity.ok(IncidentResponse.from(incidentService.resolve(auth.getName(), id, goOffDuty)));
     }
 }

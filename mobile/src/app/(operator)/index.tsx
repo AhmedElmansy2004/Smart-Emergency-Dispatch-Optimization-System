@@ -284,7 +284,16 @@ function ActiveIncident({ op, incident, onScene }: { op: Op; incident: Incident;
       </View>
       {!!op.actionError && <Text style={styles.error}>{op.actionError}</Text>}
       {onScene ? (
-        <Button label="Mark resolved" variant="success" loading={op.busy} onPress={op.markResolved} style={styles.actionButton} />
+        <>
+          <Button label="Mark resolved" variant="success" loading={op.busy} onPress={op.markResolved} style={styles.actionButton} />
+          <Button
+            label="Resolve and go off duty"
+            variant="secondary"
+            disabled={op.busy}
+            onPress={op.resolveAndGoOffDuty}
+            style={styles.secondaryAction}
+          />
+        </>
       ) : (
         <Button label="Mark arrived" loading={op.busy} onPress={op.markArrived} style={styles.actionButton} />
       )}
@@ -416,6 +425,7 @@ const useStyles = makeStyles((colors) => ({
   addressText: { ...type.subhead, color: colors.textSecondary, flexShrink: 1 },
   progress: { marginTop: 23 },
   actionButton: { marginTop: 38 },
+  secondaryAction: { marginTop: 10 },
 
   badge: {
     width: 48,

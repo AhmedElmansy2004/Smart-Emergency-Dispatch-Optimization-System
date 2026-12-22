@@ -91,12 +91,13 @@ public class IncidentRepository {
                 .update();
     }
 
-    public ResolveResult markResolved(String incidentId, String operatorId) {
+    public ResolveResult markResolved(String incidentId, String operatorId, boolean goOffDuty) {
         return jdbc.sql("""
-                    CALL resolve_incident(:incidentId, :operatorId)
+                    CALL resolve_incident(:incidentId, :operatorId, :goOffDuty)
                     """)
                 .param("incidentId", incidentId)
                 .param("operatorId", operatorId)
+                .param("goOffDuty", goOffDuty)
                 .query(ResolveResult.class)
                 .single();
     }
