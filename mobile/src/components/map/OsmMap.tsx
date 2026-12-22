@@ -1,3 +1,4 @@
+import { Paths } from 'expo-file-system';
 import { useRef, type Ref } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, { UrlTile, type MapViewProps, type Region } from 'react-native-maps';
@@ -5,6 +6,13 @@ import MapView, { UrlTile, type MapViewProps, type Region } from 'react-native-m
 import { fonts, makeStyles } from '@/theme';
 
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+/**
+ * Tiles are kept on disk so each one downloads once: the public OSM server can take seconds per tile.
+ * It's the cache folder, so the system can clear it when storage runs low.
+ */
+const TILE_CACHE = `${Paths.cache.uri}osm-tiles`;
+/** After a week a tile is still shown, and refreshed in the background. */
+const TILE_MAX_AGE_S = 7 * 24 * 60 * 60;
 
 type Props = MapViewProps & {
   ref?: Ref<MapView>;
@@ -45,7 +53,13 @@ export function OsmMap({ ref, containerStyle, children, style, onMapReady, ...re
           onMapReady?.(e);
         }}
         {...rest}>
-        <UrlTile urlTemplate={OSM_TILES} maximumZ={19} shouldReplaceMapContent />
+        <UrlTile
+          urlTemplate={OSM_TILES}
+          maximumZ={19}
+          shouldReplaceMapContent
+          tileCachePath={TILE_CACHE}
+          tileCacheMaxAge={TILE_MAX_AGE_S}
+        />
         {children}
       </MapView>
       <Text style={styles.attribution} pointerEvents="none">
