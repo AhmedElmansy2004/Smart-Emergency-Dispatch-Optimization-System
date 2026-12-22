@@ -1,3 +1,12 @@
+"""Concurrency stress test for the MySQL ``assign_next_incident()`` stored procedure.
+
+Workflow role:
+    Spawns ``NUM_THREADS`` worker threads synchronized behind a ``threading.Barrier`` so
+    all database connections invoke ``CALL assign_next_incident()`` simultaneously. After
+    all workers finish, it summarizes assignment outcomes and verifies that row-level
+    locking prevented any operator from receiving multiple active incidents.
+"""
+
 import sys
 import threading
 import time
@@ -9,7 +18,7 @@ DB_CONFIG = {
     'host': '127.0.0.1',
     'port': 3308,
     'user': 'root',
-    'password': 'secret',
+    'password': 'thanos',
     'database': 'dispatch',
 }
 
@@ -23,7 +32,12 @@ results: list[Optional[tuple[str, Any, float]]] = [None] * NUM_THREADS
 
 
 def attempt_dispatch(i: int) -> None:
-    """Connect, wait at the barrier, then call the assignment procedure once."""
+    """Connect, synchronize at the barrier, and invoke ``assign_next_incident()`` once.
+
+    Workflow role: simulates a single concurrent dispatch caller contending for the next
+    available (incident, operator) pair, recording ``(status, payload, elapsed_seconds)``
+    into ``results[i]``.
+    """
     conn = cursor = None
     synchronized = False
     try:
@@ -74,7 +88,11 @@ def attempt_dispatch(i: int) -> None:
 
 
 def verify_active_assignments() -> Optional[bool]:
-    """Check that no operator holds more than one active incident."""
+    """Check that no operator holds more than one active (ASSIGNED/ARRIVED) incident.
+
+    Workflow role: post-test safety invariant check proving that concurrent executions of
+    ``assign_next_incident()`` never double-booked an operator.
+    """
     conn = cursor = None
     try:
         conn = mysql.connector.connect(**DB_CONFIG)
