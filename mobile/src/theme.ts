@@ -48,6 +48,7 @@ const lightColors = {
   mapLabel: '#5b7a8c',
   mapStreet: '#ffffff',
   mapCredit: 'rgba(255, 255, 255, 0.7)', // behind "© OpenStreetMap"
+  mapCreditText: '#4b5059',
 
   white: '#ffffff',
 
@@ -94,12 +95,14 @@ const darkColors: Colors = {
   orangeTint: '#38200e',
   orangeDark: '#fdba74',
 
-  mapWater: '#1d2e38',
-  mapLand: '#202225',
-  mapPark: '#1e2a1f',
-  mapLabel: '#7f9aab',
-  mapStreet: '#35383e',
-  mapCredit: 'rgba(0, 0, 0, 0.55)',
+  // Maps stay light in dark mode.
+  mapWater: lightColors.mapWater,
+  mapLand: lightColors.mapLand,
+  mapPark: lightColors.mapPark,
+  mapLabel: lightColors.mapLabel,
+  mapStreet: lightColors.mapStreet,
+  mapCredit: lightColors.mapCredit,
+  mapCreditText: lightColors.mapCreditText,
 
   white: '#ffffff',
 
