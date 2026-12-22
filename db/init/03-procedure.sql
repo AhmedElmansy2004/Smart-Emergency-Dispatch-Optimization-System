@@ -129,7 +129,8 @@ DELIMITER $$
 -- Marks an incident as RESOLVED and frees its operator
 CREATE PROCEDURE resolve_incident(
     IN p_incident_id VARCHAR(36),
-    IN p_operator_id VARCHAR(36)
+    IN p_operator_id VARCHAR(36),
+    IN p_go_off_duty BOOLEAN
 )
 BEGIN
     DECLARE v_status VARCHAR(20) DEFAULT NULL;
@@ -186,7 +187,7 @@ BEGIN
 
     -- 5. Free the operator (the history trigger fires here)
     UPDATE operator
-    SET status = 'AVAILABLE'
+    SET status = IF(p_go_off_duty, 'OFF_DUTY', 'AVAILABLE')
     WHERE operator_id = p_operator_id AND status = 'BUSY';
 
     COMMIT;

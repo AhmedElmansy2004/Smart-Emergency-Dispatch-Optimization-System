@@ -417,19 +417,34 @@ export function useOperatorState() {
     }
   }, [incident, resync]);
 
-  const markResolved = useCallback(async () => {
-    if (!incident) return;
-    setBusy(true);
-    setActionError(null);
-    try {
-      setPhase({ name: 'RESOLVED', incident: await api.resolve(incident.incidentId) });
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) await resync().catch((err) => setActionError(errorMessage(err)));
-      else setActionError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }, [incident, resync]);
+  /**
+   * With goOffDuty the server takes us off duty in the same step, so dispatch can't hand us the next
+   * incident in between (it would with "Mark resolved" then "Go off duty" while incidents are waiting).
+   */
+  const resolve = useCallback(
+    async (goOffDuty: boolean) => {
+      if (!incident) return;
+      setBusy(true);
+      setActionError(null);
+      try {
+        const resolved = await api.resolve(incident.incidentId, { goOffDuty });
+        if (goOffDuty) {
+          setLastSentAt(null);
+          setPhase({ name: 'OFF_DUTY', locationProblem: null });
+        } else {
+          setPhase({ name: 'RESOLVED', incident: resolved });
+        }
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409) await resync().catch((err) => setActionError(errorMessage(err)));
+        else setActionError(errorMessage(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [incident, resync],
+  );
+  const markResolved = useCallback(() => resolve(false), [resolve]);
+  const resolveAndGoOffDuty = useCallback(() => resolve(true), [resolve]);
 
   // ----- mock only (see devTools in lib/api) --------------------------------------------------
 
@@ -474,6 +489,7 @@ export function useOperatorState() {
     goOffDuty,
     markArrived,
     markResolved,
+    resolveAndGoOffDuty,
     retryLoad: load,
     /** Location updates have been failing for 10 s; retrying with backoff. */
     offline,

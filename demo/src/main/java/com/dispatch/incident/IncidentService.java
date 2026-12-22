@@ -79,11 +79,13 @@ public class IncidentService {
     /**
      * Resolves an {@code ARRIVED} incident via the {@code resolve_incident()} stored procedure,
      * publishes {@link RealtimeEvents.IncidentUpdated}, and triggers dispatch for the newly freed operator.
+     * With {@code goOffDuty} the operator becomes {@code OFF_DUTY} in the same transaction instead of
+     * {@code AVAILABLE}, so the dispatcher never sees them as free.
      * Workflow role: completes the incident lifecycle and immediately recycles the operator into the dispatch queue.
      */
-    public Incident resolve(String operatorId, String incidentId) {
+    public Incident resolve(String operatorId, String incidentId, boolean goOffDuty) {
         try {
-            incidentRepository.markResolved(incidentId, operatorId);
+            incidentRepository.markResolved(incidentId, operatorId, goOffDuty);
         } catch (DataAccessException e) {
             throw translateResolveError(e);
         }
