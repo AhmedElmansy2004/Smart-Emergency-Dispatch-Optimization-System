@@ -33,12 +33,14 @@ public class IncidentRepository {
 
     public Optional<Incident> findById(String incidentId){
         return jdbc.sql("""
-                        SELECT incident_id, citizen_id, operator_id,
-                                location_latitude, location_longitude,
-                                severity, description, status,
-                                reported_at, assigned_at, arrived_at, resolved_at
-                        FROM incident
-                        WHERE incident_id = :id
+                        SELECT i.incident_id, i.citizen_id, i.operator_id,
+                                u.name AS operator_name,
+                                i.location_latitude, i.location_longitude,
+                                i.severity, i.description, i.status,
+                                i.reported_at, i.assigned_at, i.arrived_at, i.resolved_at
+                        FROM incident i
+                        LEFT JOIN users u ON u.user_id = i.operator_id
+                        WHERE i.incident_id = :id
                         """)
                 .param("id", incidentId)
                 .query(Incident.class)
@@ -47,13 +49,15 @@ public class IncidentRepository {
 
     public List<Incident> findByCitizen(String citizenId){
         return jdbc.sql("""
-                        SELECT incident_id, citizen_id, operator_id,
-                                location_latitude, location_longitude,
-                                severity, description, status,
-                                reported_at, assigned_at, arrived_at, resolved_at
-                        FROM incident
-                        WHERE citizen_id = :citizenId
-                        ORDER BY reported_at DESC
+                        SELECT i.incident_id, i.citizen_id, i.operator_id,
+                                u.name AS operator_name,
+                                i.location_latitude, i.location_longitude,
+                                i.severity, i.description, i.status,
+                                i.reported_at, i.assigned_at, i.arrived_at, i.resolved_at
+                        FROM incident i
+                        LEFT JOIN users u ON u.user_id = i.operator_id
+                        WHERE i.citizen_id = :citizenId
+                        ORDER BY i.reported_at DESC
                         """)
                 .param("citizenId", citizenId)
                 .query(Incident.class)
@@ -62,12 +66,14 @@ public class IncidentRepository {
 
     public Optional<Incident> findActiveByOperator(String operatorId){
         return jdbc.sql("""
-                        SELECT incident_id, citizen_id, operator_id,
-                                location_latitude, location_longitude,
-                                severity, description, status,
-                                reported_at, assigned_at, arrived_at, resolved_at
-                        FROM incident
-                        WHERE operator_id = :operatorId AND status IN ('ASSIGNED', 'ARRIVED')
+                        SELECT i.incident_id, i.citizen_id, i.operator_id,
+                                u.name AS operator_name,
+                                i.location_latitude, i.location_longitude,
+                                i.severity, i.description, i.status,
+                                i.reported_at, i.assigned_at, i.arrived_at, i.resolved_at
+                        FROM incident i
+                        LEFT JOIN users u ON u.user_id = i.operator_id
+                        WHERE i.operator_id = :operatorId AND i.status IN ('ASSIGNED', 'ARRIVED')
                         """)
                 .param("operatorId", operatorId)
                 .query(Incident.class)

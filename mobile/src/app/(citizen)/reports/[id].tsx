@@ -23,7 +23,8 @@ const goBack = () => router.dismissTo('/reports');
 
 /**
  * Penpot "Citizen / 04 Incident status".
- * The unit marker, route, unit name, distance and ETA are left out: the backend doesn't send them to citizens.
+ * The unit marker, route, distance and ETA are left out: the backend doesn't send the operator's location to
+ * citizens. The operator's name is in the timeline.
  */
 export default function IncidentStatusScreen() {
   const styles = useStyles();
