@@ -9,6 +9,7 @@ import { ReportCard } from '@/features/reports/ReportCard';
 import { isActive } from '@/features/reports/status';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useRealtimeEvent, useResync } from '@/lib/realtime';
 import type { Incident } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
 import { colors, spacing, type } from '@/theme';
@@ -30,12 +31,21 @@ export default function MyReportsScreen() {
     }
   }, []);
 
-  // Reload whenever the tab comes into view, e.g. right after sending a report.
+  // Reload whenever the tab comes into view (e.g. right after sending a report) and whenever a
+  // push may have been missed; in between, incident_updated pushes keep the cards current.
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load]),
   );
+  useResync(load);
+  useRealtimeEvent('incident_updated', (pushed) => {
+    if (incidents?.some((i) => i.incidentId === pushed.incidentId)) {
+      setIncidents((list) => list && list.map((i) => (i.incidentId === pushed.incidentId ? pushed : i)));
+    } else {
+      load();
+    }
+  });
 
   const refresh = async () => {
     setRefreshing(true);

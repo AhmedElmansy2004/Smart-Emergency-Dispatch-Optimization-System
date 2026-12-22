@@ -11,6 +11,7 @@ import { IncidentTimeline } from '@/features/reports/IncidentTimeline';
 import { STATUS_PILL } from '@/features/reports/status';
 import { useIncident } from '@/features/reports/useIncident';
 import { incidentCode } from '@/lib/format';
+import { useRealtimeStatus } from '@/lib/realtime';
 import { useNow } from '@/lib/useNow';
 import { colors, radii, spacing, type } from '@/theme';
 
@@ -28,6 +29,7 @@ export default function IncidentStatusScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { incident, notFound, error, updatedAt, refresh } = useIncident(id);
+  const connected = useRealtimeStatus() === 'open';
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
@@ -83,7 +85,7 @@ export default function IncidentStatusScreen() {
             <IncidentTimeline incident={incident} />
           </View>
 
-          <LiveLine updatedAt={updatedAt} failing={!!error} />
+          <LiveLine updatedAt={updatedAt} failing={!!error || !connected} />
         </>
       )}
     </ScrollView>

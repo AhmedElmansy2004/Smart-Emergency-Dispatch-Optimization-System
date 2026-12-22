@@ -4,6 +4,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { api, setAuthToken, setUnauthorizedHandler } from './api';
+import { setRealtimeToken } from './realtime';
 import { secureStorage } from './storage';
 import { ApiError, type AuthResponse, type SignupRequest } from './types';
 
@@ -70,6 +71,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => setUnauthorizedHandler(null);
   }, []);
+
+  // Live updates while logged in; logging out (or a 401) closes the socket.
+  const token = session?.token ?? null;
+  useEffect(() => {
+    setRealtimeToken(token);
+  }, [token]);
 
   const start = useCallback(async (res: AuthResponse, email: string) => {
     if (res.role === 'ADMIN') {

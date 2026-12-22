@@ -3,14 +3,13 @@ import { useCallback, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useRealtimeEvent, useResync } from '@/lib/realtime';
 import type { Incident } from '@/lib/types';
 
-const POLL_MS = 5_000;
-
 /**
- * One of the citizen's incidents, refreshed every 5 s while the screen is focused.
- * There is no GET /api/incidents/{id}, so it reads GET /api/incidents/mine and picks the one.
- * Prompt 17 replaces the polling with WebSocket pushes.
+ * One of the citizen's incidents, kept current by incident_updated pushes.
+ * There is no GET /api/incidents/{id}, so loading reads GET /api/incidents/mine and picks the one.
+ * It loads when the screen gains focus, and again on every reconnect or return to the foreground.
  */
 export function useIncident(incidentId: string) {
   const [incident, setIncident] = useState<Incident | null>(null);
@@ -39,10 +38,17 @@ export function useIncident(incidentId: string) {
   useFocusEffect(
     useCallback(() => {
       load();
-      const timer = setInterval(load, POLL_MS);
-      return () => clearInterval(timer);
     }, [load]),
   );
+  useResync(load);
+
+  useRealtimeEvent('incident_updated', (pushed) => {
+    if (pushed.incidentId !== incidentId) return;
+    setIncident(pushed);
+    setNotFound(false);
+    setError(null);
+    setUpdatedAt(Date.now());
+  });
 
   return { incident, notFound, error, updatedAt, refresh: load };
 }

@@ -2,10 +2,11 @@
  * The operator screen's state machine.
  *
  *   LOADING → OFF_DUTY ⇄ LOCATION_PERMISSION → WAITING → EN_ROUTE → ON_SCENE → RESOLVED → WAITING
- *   OFFLINE can happen during any on-duty state: location updates have failed for 10 s.
+ *   OFFLINE can happen during any on-duty state: location updates have failed, or the live-updates
+ *   socket has been down, for 10 s.
  *
  * While on duty, the position is watched and sent to the server every 2.5 s.
- * While waiting (or just resolved), the server is asked for an assignment every 3 s.
+ * Assignments arrive as incident_assigned pushes (see lib/realtime).
  */
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, devTools } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { placeName } from '@/lib/geocode';
+import { reconnectRealtime, useRealtimeEvent, useRealtimeStatus, useResync } from '@/lib/realtime';
 import { distanceMeters, etaSeconds, getRoute, progressAlong, type Route } from '@/lib/route';
 import { ApiError, type Incident, type LatLng } from '@/lib/types';
 
@@ -41,7 +43,6 @@ const SEND_EVERY_MS = 2_500;
 const OFFLINE_AFTER_MS = 10_000;
 /** Retries while offline back off 5 s, 10 s, 20 s, then every 30 s. */
 const MAX_BACKOFF_MS = 30_000;
-const POLL_ASSIGNMENT_MS = 3_000;
 /** How long the "Incident resolved" card stays before the plain waiting sheet. */
 const RESOLVED_CARD_MS = 30_000;
 /** How long the "New incident assigned" banner stays. */
@@ -198,7 +199,16 @@ export function useOperatorState() {
 
   // OFFLINE is a layer over the on-duty phases rather than a phase of its own: the phase underneath
   // (waiting, en route…) is kept, so getting back online returns to exactly where we were.
-  const offline = offlineFlag && onDuty;
+  // The live-updates socket counts too: without it, assignments don't arrive.
+  const socketStatus = useRealtimeStatus();
+  const [socketDown, setSocketDown] = useState(false);
+  useEffect(() => {
+    const down = socketStatus !== 'open';
+    const timer = setTimeout(() => setSocketDown(down), down ? OFFLINE_AFTER_MS : 0);
+    return () => clearTimeout(timer);
+  }, [socketStatus]);
+
+  const offline = (offlineFlag || socketDown) && onDuty;
   const [retrying, setRetrying] = useState(false);
   /** Sends now, skipping the backoff wait. Set while sharing is running. */
   const sendNow = useRef<(() => Promise<void>) | null>(null);
@@ -272,6 +282,7 @@ export function useOperatorState() {
 
   const retryNow = useCallback(async () => {
     setRetrying(true);
+    reconnectRealtime();
     try {
       await sendNow.current?.();
     } finally {
@@ -281,27 +292,37 @@ export function useOperatorState() {
 
   // ----- waiting for an assignment -------------------------------------------------------------
 
+  // Assignments are pushed (incident_assigned). GET /assignment covers the pushes we can miss:
+  // on entering WAITING / RESOLVED (the push can land while we're still on scene, just before the
+  // resolve response), on every reconnect and when the app returns to the foreground.
   const lookingForWork = LOOKING_FOR_WORK.includes(phase.name);
+  const phaseNow = useRef(phase);
   useEffect(() => {
-    if (!lookingForWork) return;
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const assigned = await api.getAssignment();
-        if (cancelled || !assigned) return;
-        setActionError(null);
-        setAnnounced(assigned);
-        setPhase(incidentPhase(assigned));
-      } catch {
-        // Try again on the next tick; prompt 12 handles being offline.
-      }
-    };
-    const timer = setInterval(poll, POLL_ASSIGNMENT_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [lookingForWork]);
+    phaseNow.current = phase;
+  }, [phase]);
+
+  const takeAssignment = useCallback((assigned: Incident) => {
+    if (!LOOKING_FOR_WORK.includes(phaseNow.current.name)) return;
+    setActionError(null);
+    setAnnounced(assigned);
+    setPhase(incidentPhase(assigned));
+  }, []);
+
+  const checkAssignment = useCallback(async () => {
+    if (!LOOKING_FOR_WORK.includes(phaseNow.current.name)) return;
+    try {
+      const assigned = await api.getAssignment();
+      if (assigned) takeAssignment(assigned);
+    } catch {
+      // The next reconnect or push tries again; OFFLINE covers a dead connection.
+    }
+  }, [takeAssignment]);
+
+  useEffect(() => {
+    if (lookingForWork) checkAssignment();
+  }, [lookingForWork, checkAssignment]);
+  useResync(checkAssignment);
+  useRealtimeEvent('incident_assigned', takeAssignment);
 
   // The banner and the resolved card go away on their own.
   useEffect(() => {
@@ -424,12 +445,12 @@ export function useOperatorState() {
     if (!devTools) return;
     setDevNote(null);
     try {
-      await devTools.assignIncident(); // the next assignment poll picks it up
-      setDevNote('Assigned. It shows up within 3 s.');
+      await devTools.assignIncident(); // the mock has no socket: fetch it like a resync would
+      await checkAssignment();
     } catch (e) {
       setDevNote(errorMessage(e));
     }
-  }, []);
+  }, [checkAssignment]);
 
   return {
     phase,
