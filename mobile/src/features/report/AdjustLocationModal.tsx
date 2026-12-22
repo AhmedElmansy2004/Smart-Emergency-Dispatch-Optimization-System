@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { OsmMap } from '@/components/map/OsmMap';
 import { formatCoords, placeName } from '@/lib/geocode';
 import type { LatLng } from '@/lib/types';
-import { colors, floatingShadow, radii, spacing, type } from '@/theme';
+import { makeStyles, radii, spacing, type } from '@/theme';
 
 /** Mount it only while adjusting: each time it opens it starts from `initial`. */
 type Props = {
@@ -23,6 +23,7 @@ const DELTA = 0.002;
  * and the user moves the map under it. Not in Penpot; styled with the same pieces.
  */
 export function AdjustLocationModal({ initial, onCancel, onConfirm }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [center, setCenter] = useState<LatLng>(initial);
   const [place, setPlace] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export function AdjustLocationModal({ initial, onCancel, onConfirm }: Props) {
 const PIN_HEAD = 22;
 const PIN_STEM = 14;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.mapLand },
   pinLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   // Shift up by its own height so the bottom of the stem (the tip) is at the center.
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.red,
     borderWidth: 3,
     borderColor: colors.white,
-    boxShadow: floatingShadow,
+    boxShadow: colors.floatingShadow,
   },
   pinStem: { width: 3, height: PIN_STEM, backgroundColor: colors.red, borderRadius: 1.5 },
   topBar: { position: 'absolute', left: spacing.lg },
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 20,
     backgroundColor: colors.surface,
-    boxShadow: floatingShadow,
+    boxShadow: colors.floatingShadow,
     justifyContent: 'center',
   },
   chipText: { ...type.headline, fontSize: 15, color: colors.ink },
@@ -116,11 +117,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
-    boxShadow: floatingShadow,
+    boxShadow: colors.floatingShadow,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,
     gap: spacing.md,
   },
   hint: { ...type.subhead, color: colors.textSecondary },
   place: { ...type.subheadStrong, color: colors.ink, marginBottom: spacing.xs },
-});
+}));

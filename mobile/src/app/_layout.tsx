@@ -7,13 +7,13 @@ import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Mediu
 import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
 import { IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { colors, radii } from '@/theme';
+import { radii, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,6 +38,7 @@ export default function RootLayout() {
 
 /** Sends each user to their group: logged out → (auth), citizen → (citizen), operator → (operator). */
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const { colors, dark } = useTheme();
   const { session, isLoading } = useAuth();
   const ready = fontsReady && !isLoading;
 
@@ -49,9 +50,12 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   const role = session?.role;
 
+  // The navigation theme colors what our screens don't cover (transitions, sheet edges).
+  const navTheme = dark ? DarkTheme : DefaultTheme;
+
   return (
-    <>
-      <StatusBar style="dark" />
+    <ThemeProvider value={{ ...navTheme, colors: { ...navTheme.colors, background: colors.background, card: colors.surface } }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" />
@@ -75,6 +79,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           />
         </Stack.Protected>
       </Stack>
-    </>
+    </ThemeProvider>
   );
 }

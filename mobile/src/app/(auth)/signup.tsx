@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/BackButton';
@@ -11,7 +11,7 @@ import { TextField, type TextFieldHandle } from '@/components/TextField';
 import { useAuth } from '@/lib/auth';
 import { errorMessage, looksLikeEmail } from '@/lib/errors';
 import { ApiError } from '@/lib/types';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 type SignupRole = 'CITIZEN' | 'OPERATOR';
 type Field = 'name' | 'email' | 'password';
@@ -38,6 +38,7 @@ const goToLogin = () => (router.canGoBack() ? router.back() : router.replace('/l
 
 /** Penpot "Auth / 02 Sign up". The Phone field is left out: the backend's signup has no phone. */
 export default function SignupScreen() {
+  const styles = useStyles();
   const { signup } = useAuth();
   const insets = useSafeAreaInsets();
   const emailRef = useRef<TextFieldHandle>(null);
@@ -171,7 +172,7 @@ export default function SignupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1, backgroundColor: colors.background },
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   title: { ...type.largeTitle, color: colors.ink, marginTop: 12 },
@@ -181,4 +182,4 @@ const styles = StyleSheet.create({
   fields: { marginTop: 20, gap: 18 },
   error: { ...type.footnote, color: colors.red, marginTop: -6 },
   spacer: { flex: 1, minHeight: spacing.xl },
-});
+}));

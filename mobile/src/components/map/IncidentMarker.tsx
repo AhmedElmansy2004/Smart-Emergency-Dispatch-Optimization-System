@@ -1,13 +1,15 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 /**
  * Penpot "incident / marker": a 28px red dot with a white ring and a warning glyph,
  * on a 48px tinted halo. Its center is the incident's position.
  */
 export function IncidentMarker() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.halo} pointerEvents="none">
       <View style={styles.marker}>
@@ -21,7 +23,7 @@ export function IncidentMarker() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   halo: {
     width: 48,
     height: 48,
@@ -40,4 +42,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

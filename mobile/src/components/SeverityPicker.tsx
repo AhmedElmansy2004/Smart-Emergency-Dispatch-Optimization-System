@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, radii, severities, sizes, type, type Severity } from '@/theme';
+import { makeStyles, radii, type Severity, sizes, type, useTheme } from '@/theme';
 
 const LEVELS: Severity[] = [1, 2, 3, 4, 5];
 
@@ -12,6 +12,8 @@ type Props = {
 
 /** The five severity cards from the Report screen. */
 export function SeverityPicker({ value, onChange, disabled }: Props) {
+  const styles = useStyles();
+  const { colors, severities } = useTheme();
   return (
     <View accessibilityRole="radiogroup" style={styles.row}>
       {LEVELS.map((level) => {
@@ -44,7 +46,7 @@ export function SeverityPicker({ value, onChange, disabled }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: 10 },
   card: {
     flex: 1,
@@ -59,4 +61,4 @@ const styles = StyleSheet.create({
   },
   dot: { width: 7, height: 7, borderRadius: 3.5, marginBottom: 2 },
   pressed: { opacity: 0.7 },
-});
+}));

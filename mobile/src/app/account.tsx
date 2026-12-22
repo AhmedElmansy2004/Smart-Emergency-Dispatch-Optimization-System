@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import type { Role } from '@/lib/types';
-import { colors, fonts, radii, spacing, type } from '@/theme';
+import { fonts, makeStyles, radii, spacing, type } from '@/theme';
 
 const ROLE_LABEL: Record<Role, string> = { CITIZEN: 'Citizen', OPERATOR: 'Operator', ADMIN: 'Admin' };
 
@@ -22,6 +22,7 @@ function initials(name: string): string {
  * Unit and Phone rows are left out: the backend has neither value.
  */
 export default function AccountSheet() {
+  const styles = useStyles();
   const { session, logout } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +94,7 @@ export default function AccountSheet() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.xl },
   grabber: {
     alignSelf: 'center',
@@ -138,4 +139,4 @@ const styles = StyleSheet.create({
   logout: { marginTop: 32, gap: 10 },
   error: { ...type.footnote, color: colors.red, textAlign: 'center' },
   footnote: { ...type.footnote, color: colors.textMuted, textAlign: 'center' },
-});
+}));

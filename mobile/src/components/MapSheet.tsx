@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, floatingShadow, radii, spacing } from '@/theme';
+import { makeStyles, radii, spacing } from '@/theme';
 
 /**
  * Penpot "sheet": the white panel docked at the bottom of the operator map,
  * with 28px top corners, a grabber and a soft shadow.
  */
 export function MapSheet({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     // Penpot leaves 42px above the home indicator; phones without one (iPhone SE) get a plain 24px margin.
@@ -19,7 +20,7 @@ export function MapSheet({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: {
     position: 'absolute',
     left: 0,
@@ -28,7 +29,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
-    boxShadow: floatingShadow,
+    boxShadow: colors.floatingShadow,
     paddingHorizontal: spacing.xl,
     paddingTop: 26,
   },
@@ -41,4 +42,4 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: colors.border,
   },
-});
+}));

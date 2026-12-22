@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { colors } from '@/theme';
+import { useTheme } from '@/theme';
 
 /**
  * Penpot "tab icon / Report" and "tab icon / My reports", drawn on a 26px grid so they look the same
@@ -17,6 +17,7 @@ type Props = {
 };
 
 export function Icon({ name, focused, color, size = 26 }: Props) {
+  const { colors } = useTheme();
   const glyph = focused ? colors.white : color;
   return (
     <Svg width={size} height={size} viewBox="0 0 26 26" fill="none">

@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
-import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, radii, sizes, spacing, type } from '@/theme';
+import { makeStyles, radii, sizes, spacing, type, useTheme } from '@/theme';
 
 /** What a ref on TextField points to (the inner TextInput), e.g. for .focus(). */
 export type TextFieldHandle = ComponentRef<typeof TextInput>;
@@ -17,6 +17,8 @@ type Props = TextInputProps & {
 
 /** Label above a rounded white input. Border turns black on focus and red on error. */
 export function TextField({ label, error, showCounter, containerStyle, multiline, maxLength, value, style, onFocus, onBlur, ...rest }: Props) {
+  const styles = useStyles();
+  const { colors, dark } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.red : focused ? colors.ink : colors.border;
   const borderWidth = error || focused ? 1.5 : 1;
@@ -29,6 +31,7 @@ export function TextField({ label, error, showCounter, containerStyle, multiline
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.ink}
+          keyboardAppearance={dark ? 'dark' : 'light'}
           multiline={multiline}
           maxLength={maxLength}
           value={value}
@@ -55,7 +58,7 @@ export function TextField({ label, error, showCounter, containerStyle, multiline
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { alignSelf: 'stretch', gap: spacing.xs },
   label: { ...type.label, color: colors.textSecondary },
   box: {
@@ -89,4 +92,4 @@ const styles = StyleSheet.create({
     bottom: 9,
   },
   error: { ...type.footnote, color: colors.red },
-});
+}));

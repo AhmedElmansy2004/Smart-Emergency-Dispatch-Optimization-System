@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { incidentCode } from '@/lib/format';
 import type { Incident } from '@/lib/types';
-import { colors, floatingShadow, radii, type } from '@/theme';
+import { makeStyles, radii, type, useTheme } from '@/theme';
 
 type Props = {
   incident: Incident;
@@ -16,6 +16,8 @@ type Props = {
 
 /** Penpot "push banner": "New incident assigned · INC-4091 · S4 · 1.2 km away". Tap to hide. */
 export function AssignmentBanner({ incident, distance, top, onDismiss }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [enter] = useState(() => new Animated.Value(0));
   const code = incidentCode(incident.incidentId);
   const body = [code, `S${incident.severity}`, distance && `${distance} away`].filter(Boolean).join(' · ');
@@ -62,14 +64,14 @@ export function AssignmentBanner({ incident, distance, top, onDismiss }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { position: 'absolute', left: 16, right: 16 },
   banner: {
     height: 72,
     borderRadius: radii.banner,
     borderCurve: 'continuous',
     backgroundColor: colors.surface,
-    boxShadow: floatingShadow,
+    boxShadow: colors.floatingShadow,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -89,4 +91,4 @@ const styles = StyleSheet.create({
   title: { ...type.subheadStrong, color: colors.ink, flex: 1 },
   time: { ...type.caption, fontFamily: type.footnote.fontFamily, color: colors.textMuted },
   body: { ...type.mono, color: colors.textSecondary },
-});
+}));

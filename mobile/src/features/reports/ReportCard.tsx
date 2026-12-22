@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Chip, SeverityChip } from '@/components/Chip';
 import { cardTime } from '@/lib/format';
 import type { Incident } from '@/lib/types';
-import { colors, radii, severities, spacing, type } from '@/theme';
+import { makeStyles, radii, spacing, type, useTheme } from '@/theme';
 
 import { STATUS_PILL, statusLine } from './status';
 
@@ -12,6 +12,8 @@ type Props = { incident: Incident; now: number; onPress: () => void };
 
 /** Penpot "report card": severity and status pills, time, description, status line, chevron. */
 export function ReportCard({ incident, now, onPress }: Props) {
+  const styles = useStyles();
+  const { severities } = useTheme();
   const pill = STATUS_PILL[incident.status];
   const line = statusLine(incident, now);
 
@@ -42,6 +44,7 @@ export function ReportCard({ incident, now, onPress }: Props) {
 }
 
 function Chevron() {
+  const { colors } = useTheme();
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
       <Path d="M6 3 L11 8.5 L6 14" stroke={colors.textMuted} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -49,7 +52,7 @@ function Chevron() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -70,4 +73,4 @@ const styles = StyleSheet.create({
   description: { ...type.bodyLoose, color: colors.ink },
   meta: { ...type.label, color: colors.textSecondary },
   metaHighlight: { color: colors.blueDark },
-});
+}));

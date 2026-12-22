@@ -13,7 +13,7 @@ import { useIncident } from '@/features/reports/useIncident';
 import { incidentCode } from '@/lib/format';
 import { useRealtimeStatus } from '@/lib/realtime';
 import { useNow } from '@/lib/useNow';
-import { colors, radii, spacing, type } from '@/theme';
+import { makeStyles, radii, spacing, type, useTheme } from '@/theme';
 
 /** ~650 m across the 345×180 card. */
 const MAP_DELTA = 0.006;
@@ -26,6 +26,8 @@ const goBack = () => router.dismissTo('/reports');
  * The unit marker, route, unit name, distance and ETA are left out: the backend doesn't send them to citizens.
  */
 export default function IncidentStatusScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { incident, notFound, error, updatedAt, refresh } = useIncident(id);
@@ -94,6 +96,8 @@ export default function IncidentStatusScreen() {
 
 /** Penpot "live / label": green dot and "Live · updated 2 s ago". Amber while the last refresh failed. */
 function LiveLine({ updatedAt, failing }: { updatedAt: number | null; failing: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const now = useNow(1_000);
   const seconds = updatedAt ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
   const ago = seconds == null ? '' : seconds < 60 ? `${seconds} s ago` : `${Math.floor(seconds / 60)} min ago`;
@@ -106,7 +110,7 @@ function LiveLine({ updatedAt, failing }: { updatedAt: number | null; failing: b
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   title: { ...type.largeTitle, color: colors.ink, marginTop: 20 },
@@ -131,4 +135,4 @@ const styles = StyleSheet.create({
   message: { marginTop: spacing.xl, gap: spacing.md },
   messageTitle: { ...type.title4, color: colors.ink },
   messageBody: { ...type.subhead, color: colors.textSecondary },
-});
+}));

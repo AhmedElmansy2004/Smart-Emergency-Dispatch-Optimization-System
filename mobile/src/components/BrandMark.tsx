@@ -1,10 +1,12 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors, radii } from '@/theme';
+import { makeStyles, radii, useTheme } from '@/theme';
 
 /** Red shield with an exclamation mark in a tinted 56px tile (Penpot "brand / tile" + "brand / mark"). */
 export function BrandMark() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.tile} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={32} height={32} viewBox="0 0 32 32">
@@ -19,7 +21,7 @@ export function BrandMark() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   tile: {
     width: 56,
     height: 56,
@@ -29,4 +31,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

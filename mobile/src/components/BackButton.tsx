@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors, fonts } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 type Props = {
   onPress: () => void;
@@ -12,6 +12,7 @@ type Props = {
 
 /** Penpot "nav / back". */
 export function BackButton({ onPress, label, style }: Props) {
+  const { colors } = useTheme();
   const color = label ? colors.blueDark : colors.ink;
   return (
     <Pressable

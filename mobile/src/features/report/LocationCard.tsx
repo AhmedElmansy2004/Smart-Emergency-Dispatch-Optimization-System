@@ -6,7 +6,7 @@ import { MapSketch } from '@/components/map/MapSketch';
 import { OsmMap } from '@/components/map/OsmMap';
 import { PulsingPin } from '@/components/map/PulsingPin';
 import { formatCoords } from '@/lib/geocode';
-import { colors, radii, spacing, type } from '@/theme';
+import { makeStyles, radii, spacing, type } from '@/theme';
 
 import type { ReportLocation } from './useReportLocation';
 
@@ -21,6 +21,7 @@ type Props = {
 
 /** Penpot "location / map preview" plus the address row under it. */
 export function LocationCard({ location, onAdjust, onRetry }: Props) {
+  const styles = useStyles();
   const ready = location.status === 'ready';
 
   return (
@@ -121,7 +122,7 @@ function detail(location: ReportLocation): string {
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   map: {
     height: 150,
     borderRadius: radii.card,
@@ -143,4 +144,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.5 },
   problem: { marginTop: spacing.md, gap: spacing.md },
   problemText: { ...type.subhead, color: colors.textSecondary },
-});
+}));

@@ -2,9 +2,11 @@ import type { Ref } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, { UrlTile, type MapViewProps } from 'react-native-maps';
 
-import { colors, fonts } from '@/theme';
+import { fonts, makeStyles, useTheme } from '@/theme';
 
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+/** CARTO "Dark Matter": OpenStreetMap data drawn dark, free for non-commercial use. */
+const DARK_TILES = 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
 
 type Props = MapViewProps & {
   ref?: Ref<MapView>;
@@ -12,10 +14,12 @@ type Props = MapViewProps & {
 };
 
 /**
- * MapView showing OpenStreetMap tiles instead of Apple/Google maps.
- * The "© OpenStreetMap" credit is required by the OSM tile usage policy.
+ * MapView showing OpenStreetMap tiles instead of Apple/Google maps (CARTO's dark ones in dark mode).
+ * The credit is required by the OSM and CARTO tile usage policies.
  */
 export function OsmMap({ ref, containerStyle, children, style, ...rest }: Props) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   return (
     <View style={[styles.container, containerStyle]}>
       <MapView
@@ -28,17 +32,23 @@ export function OsmMap({ ref, containerStyle, children, style, ...rest }: Props)
         rotateEnabled={false}
         pitchEnabled={false}
         {...rest}>
-        <UrlTile urlTemplate={OSM_TILES} maximumZ={19} shouldReplaceMapContent />
+        {/* keyed so switching appearance swaps the tile layer instead of keeping the old tiles */}
+        <UrlTile
+          key={dark ? 'dark' : 'light'}
+          urlTemplate={dark ? DARK_TILES : OSM_TILES}
+          maximumZ={19}
+          shouldReplaceMapContent
+        />
         {children}
       </MapView>
       <Text style={styles.attribution} pointerEvents="none">
-        © OpenStreetMap
+        {dark ? '© OpenStreetMap © CARTO' : '© OpenStreetMap'}
       </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { overflow: 'hidden', backgroundColor: colors.mapLand },
   attribution: {
     position: 'absolute',
@@ -48,8 +58,8 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 11,
     color: colors.textSecondary,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: colors.mapCredit,
     paddingHorizontal: 3,
     borderRadius: 3,
   },
-});
+}));

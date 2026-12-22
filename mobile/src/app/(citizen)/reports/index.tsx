@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountButton } from '@/components/AccountButton';
@@ -12,10 +12,12 @@ import { errorMessage } from '@/lib/errors';
 import { useRealtimeEvent, useResync } from '@/lib/realtime';
 import type { Incident } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useTheme } from '@/theme';
 
 /** Penpot "Citizen / 03 My reports". */
 export default function MyReportsScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow();
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
@@ -109,6 +111,7 @@ export default function MyReportsScreen() {
 }
 
 function Section({ title, first = false, children }: { title: string; first?: boolean; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={{ marginTop: first ? 19 : 24 }}>
       <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -119,7 +122,7 @@ function Section({ title, first = false, children }: { title: string; first?: bo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   topBar: { alignItems: 'flex-end' },
@@ -130,4 +133,4 @@ const styles = StyleSheet.create({
   message: { marginTop: spacing.xxl, gap: spacing.md },
   messageTitle: { ...type.title4, color: colors.ink },
   messageBody: { ...type.subhead, color: colors.textSecondary },
-});
+}));

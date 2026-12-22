@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, floatingShadow, fonts } from '@/theme';
+import { fonts, makeStyles } from '@/theme';
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -14,6 +14,7 @@ type Props<T extends string> = {
 
 /** Penpot "role / segmented track": grey 40px track, selected option on a white pill. */
 export function SegmentedControl<T extends string>({ options, value, onChange, accessibilityLabel, disabled }: Props<T>) {
+  const styles = useStyles();
   return (
     <View style={styles.track} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
       {options.map((option) => {
@@ -34,7 +35,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   track: {
     flexDirection: 'row',
     height: 40,
@@ -44,9 +45,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.track,
   },
   segment: { flex: 1, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  selected: { backgroundColor: colors.surface, boxShadow: floatingShadow },
+  selected: { backgroundColor: colors.surface, boxShadow: colors.floatingShadow },
   pressed: { opacity: 0.6 },
   label: { fontSize: 15, lineHeight: 18 },
   labelSelected: { fontFamily: fonts.sans600, color: colors.ink },
   labelIdle: { fontFamily: fonts.sans500, color: colors.textSecondary },
-});
+}));

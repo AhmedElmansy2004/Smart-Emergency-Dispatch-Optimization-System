@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
-import { colors, fonts, type } from '@/theme';
+import { fonts, makeStyles, type } from '@/theme';
 
 type Props = { prompt: string; action: string; onPress: () => void };
 
 /** Centered "Prompt?  Action" line under the auth buttons, e.g. "New here?  Create an account". */
 export function FooterLink({ prompt, action, onPress }: Props) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} hitSlop={8} accessibilityRole="link" accessibilityLabel={action} style={styles.container}>
       {({ pressed }) => (
@@ -19,9 +20,9 @@ export function FooterLink({ prompt, action, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { marginTop: 18, alignSelf: 'center' },
   prompt: { ...type.link, color: colors.textSecondary, textAlign: 'center' },
   action: { fontFamily: fonts.sans600, color: colors.blueDark },
   pressed: { opacity: 0.6 },
-});
+}));

@@ -21,7 +21,7 @@ import { clockTime, distanceLabel, incidentCode, preciseDuration, stopwatch } fr
 import { formatCoords } from '@/lib/geocode';
 import type { Incident } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type, useTheme } from '@/theme';
 
 const SIDI_GABER = { latitude: 31.2156, longitude: 29.9553 };
 const DELTA = 0.012;
@@ -33,6 +33,8 @@ type Op = ReturnType<typeof useOperatorState>;
 
 /** Penpot "Operator / 01–06": one full-screen map with a sheet that follows the operator's state. */
 export default function OperatorScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const op = useOperatorState();
@@ -131,6 +133,7 @@ export default function OperatorScreen() {
 
 /** Penpot "status chip" over the map. */
 function TopStatus({ phase, offline }: { phase: OperatorPhase; offline: boolean }) {
+  const { colors } = useTheme();
   if (offline) return <StatusChip label="Offline · retrying" dotColor={colors.amber} />;
   switch (phase.name) {
     case 'WAITING':
@@ -151,6 +154,8 @@ function TopStatus({ phase, offline }: { phase: OperatorPhase; offline: boolean 
 }
 
 function SheetContent({ op }: { op: Op }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { phase } = op;
   // During an incident the incident sheet stays (with a warning line), so its buttons stay reachable.
   if (op.offline && (phase.name === 'WAITING' || phase.name === 'RESOLVED')) return <Offline op={op} />;
@@ -180,6 +185,7 @@ function SheetContent({ op }: { op: Op }) {
 
 /** Penpot "Operator / 01 Off duty"; "02 Location access" is the OS prompt shown over it. */
 function OffDuty({ op, phase }: { op: Op; phase: Extract<OperatorPhase, { name: 'OFF_DUTY' | 'LOCATION_PERMISSION' }> }) {
+  const styles = useStyles();
   const { session } = useAuth();
   const problem = phase.name === 'OFF_DUTY' ? phase.locationProblem : null;
 
@@ -219,6 +225,7 @@ function OffDuty({ op, phase }: { op: Op; phase: Extract<OperatorPhase, { name: 
 
 /** Penpot "Operator / 03 On duty · waiting". */
 function Waiting({ op }: { op: Op }) {
+  const styles = useStyles();
   return (
     <>
       <Chip label="Available" tone="green" />
@@ -242,6 +249,8 @@ function Waiting({ op }: { op: Op }) {
 
 /** Penpot "Operator / 04 Assigned · en route" and "05 On scene". */
 function ActiveIncident({ op, incident, onScene }: { op: Op; incident: Incident; onScene: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const place = op.placeName ?? formatCoords(incident);
   const eta = op.etaSeconds == null ? null : Math.max(1, Math.round(op.etaSeconds / 60));
 
@@ -285,6 +294,7 @@ function ActiveIncident({ op, incident, onScene }: { op: Op; incident: Incident;
 
 /** Penpot "Operator / 06 Resolved · available". */
 function Resolved({ op, incident }: { op: Op; incident: Incident }) {
+  const styles = useStyles();
   const { assignedAt, arrivedAt, resolvedAt } = incident;
   const summary = [
     incidentCode(incident.incidentId),
@@ -313,6 +323,7 @@ function Resolved({ op, incident }: { op: Op; incident: Incident }) {
 
 /** Penpot "Operator / 07 Offline". */
 function Offline({ op }: { op: Op }) {
+  const styles = useStyles();
   return (
     <>
       <Chip label="Not receiving incidents" tone="amber" />
@@ -336,6 +347,8 @@ function Offline({ op }: { op: Op }) {
 
 /** Penpot "location / last sent": "Location sent 2 s ago", or amber "Last sent 48 s ago · retrying". */
 function LastSent({ at, offline = false }: { at: number | null; offline?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const now = useNow(1_000);
   const seconds = at == null ? null : Math.max(0, Math.round((now - at) / 1000));
   const text = offline
@@ -353,6 +366,7 @@ function LastSent({ at, offline = false }: { at: number | null; offline?: boolea
 
 /** Development builds only: play the dispatcher, or pretend the connection dropped. */
 function DevAssign({ op }: { op: Op }) {
+  const styles = useStyles();
   if (!op.devAssign || !op.devToggleOffline) return null;
   return (
     <View style={styles.dev}>
@@ -369,7 +383,7 @@ function DevAssign({ op }: { op: Op }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.mapLand },
   topBar: {
     position: 'absolute',
@@ -419,4 +433,4 @@ const styles = StyleSheet.create({
 
   dev: { marginTop: spacing.md, alignItems: 'center', gap: 2 },
   devText: { ...type.monoSmall, color: colors.textMuted },
-});
+}));

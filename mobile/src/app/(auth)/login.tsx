@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/BrandMark';
@@ -9,10 +9,11 @@ import { FooterLink } from '@/components/FooterLink';
 import { TextField, type TextFieldHandle } from '@/components/TextField';
 import { useAuth } from '@/lib/auth';
 import { errorMessage, looksLikeEmail } from '@/lib/errors';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 /** Penpot "Auth / 01 Log in". "Forgot password?" is left out: the backend has no reset flow. */
 export default function LoginScreen() {
+  const styles = useStyles();
   const { login } = useAuth();
   const insets = useSafeAreaInsets();
   const passwordRef = useRef<TextFieldHandle>(null);
@@ -102,7 +103,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1, backgroundColor: colors.background },
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   brand: { ...type.brand, color: colors.redDark, marginTop: 20 },
@@ -111,4 +112,4 @@ const styles = StyleSheet.create({
   fields: { marginTop: 27, gap: 18 },
   error: { ...type.footnote, color: colors.red, marginTop: -6 },
   spacer: { flex: 1, minHeight: spacing.xl },
-});
+}));

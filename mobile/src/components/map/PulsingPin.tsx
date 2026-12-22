@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = { color?: string };
 
@@ -9,7 +9,10 @@ type Props = { color?: string };
  * Penpot "gps / accuracy" + "gps / pin": a 22px dot with a white ring on a 52px tinted halo.
  * The halo pulses outward unless the user has asked for reduced motion.
  */
-export function PulsingPin({ color = colors.red }: Props) {
+export function PulsingPin({ color: colorProp }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const color = colorProp ?? colors.red;
   const [pulse] = useState(() => new Animated.Value(0));
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -48,8 +51,8 @@ export function PulsingPin({ color = colors.red }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   halo: { ...StyleSheet.absoluteFill, borderRadius: 26 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: colors.white },
-});
+}));

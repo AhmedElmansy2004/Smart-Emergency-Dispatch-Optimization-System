@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, floatingShadow, radii, severities, sizes, tones, type, type Severity, type Tone } from '@/theme';
+import { makeStyles, radii, type Severity, sizes, type Tone, type, useTheme } from '@/theme';
 
 type ChipProps = {
   label: string;
@@ -12,6 +12,8 @@ type ChipProps = {
 
 /** 26px tinted pill with a colored dot, e.g. "En route", "Waiting for a unit". */
 export function Chip({ label, tone = 'neutral', mono = false, style }: ChipProps) {
+  const styles = useStyles();
+  const { tones } = useTheme();
   const c = tones[tone];
   return (
     <View style={[styles.pill, { backgroundColor: c.tint }, style]}>
@@ -32,6 +34,8 @@ type SeverityChipProps = {
 
 /** Severity pill in the severity's own colors. */
 export function SeverityChip({ severity, showLabel = false, style }: SeverityChipProps) {
+  const styles = useStyles();
+  const { severities } = useTheme();
   const s = severities[severity];
   return (
     <View
@@ -54,6 +58,8 @@ type StatusChipProps = {
 
 /** Floating white 36px chip on top of the operator map, e.g. "On duty · Live". */
 export function StatusChip({ label, dotColor, style }: StatusChipProps) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View accessibilityRole="text" style={[styles.status, style]}>
       <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
@@ -62,7 +68,7 @@ export function StatusChip({ label, dotColor, style }: StatusChipProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   pill: {
     height: sizes.pill,
     borderRadius: radii.pill,
@@ -78,7 +84,7 @@ const styles = StyleSheet.create({
     height: sizes.statusChip,
     borderRadius: radii.statusChip,
     backgroundColor: colors.surface,
-    boxShadow: floatingShadow,
+    boxShadow: colors.floatingShadow,
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
@@ -86,4 +92,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-});
+}));

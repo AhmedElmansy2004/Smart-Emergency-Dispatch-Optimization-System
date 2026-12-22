@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors, floatingShadow, sizes } from '@/theme';
+import { makeStyles, sizes, useTheme } from '@/theme';
 
 type Props = {
   /** Over a map: drop shadow instead of a border (Penpot operator screens). */
@@ -12,6 +12,8 @@ type Props = {
 
 /** Penpot "account button": 44px white circle with a person icon. Opens the account sheet. */
 export function AccountButton({ floating = false, style }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       onPress={() => router.push('/account')}
@@ -26,7 +28,7 @@ export function AccountButton({ floating = false, style }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   button: {
     width: sizes.iconButton,
     height: sizes.iconButton,
@@ -36,6 +38,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bordered: { borderWidth: 1, borderColor: colors.border },
-  floating: { boxShadow: floatingShadow },
+  floating: { boxShadow: colors.floatingShadow },
   pressed: { opacity: 0.7 },
-});
+}));

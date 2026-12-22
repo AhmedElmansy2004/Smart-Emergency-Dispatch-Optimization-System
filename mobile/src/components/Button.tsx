@@ -1,16 +1,16 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radii, sizes, type } from '@/theme';
+import { radii, sizes, type, useTheme, type Colors } from '@/theme';
 
 type Variant = 'primary' | 'danger' | 'dangerSoft' | 'success' | 'secondary';
 
-const variants: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.inkButton, fg: colors.white },
+const variants = (colors: Colors): Record<Variant, { bg: string; fg: string; border?: string }> => ({
+  primary: { bg: colors.inkButton, fg: colors.onInkButton },
   danger: { bg: colors.red, fg: colors.white },
   success: { bg: colors.greenButton, fg: colors.white }, // "Mark resolved"
   dangerSoft: { bg: colors.redTint, fg: colors.redDark }, // "Log out"
   secondary: { bg: colors.surface, fg: colors.ink, border: colors.border },
-};
+});
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -21,7 +21,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 
 /** Full-width 52px button. primary = black, danger = red, dangerSoft = pale red, secondary = white with a hairline border. */
 export function Button({ label, variant = 'primary', loading = false, disabled, style, ...rest }: Props) {
-  const v = variants[variant];
+  const v = variants(useTheme().colors)[variant];
   const inactive = disabled || loading;
 
   return (

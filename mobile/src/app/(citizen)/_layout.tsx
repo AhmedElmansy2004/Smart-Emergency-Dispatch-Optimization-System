@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { Text, type ColorValue } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { colors, type } from '@/theme';
+import { type, useTheme } from '@/theme';
 
 /** Penpot: 11px labels, 600 when active, 500 otherwise. */
 function TabLabel({ focused, color, children }: { focused: boolean; color: ColorValue; children: string }) {
@@ -11,6 +11,7 @@ function TabLabel({ focused, color, children }: { focused: boolean; color: Color
 
 /** Citizen tab bar: Report and My reports. My reports is its own stack (list → incident status). */
 export default function CitizenLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{

@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Text, View, type TextStyle } from 'react-native';
 
-import { colors, type } from '@/theme';
+import { makeStyles, type } from '@/theme';
 
 import { CheckIcon } from './CheckIcon';
 
@@ -12,6 +12,7 @@ const ALIGN: TextStyle['textAlign'][] = ['left', 'center', 'right'];
  * `current` is the next thing to do (blue), the rest are still to come (hollow).
  */
 export function IncidentProgress({ current }: { current: 1 | 2 }) {
+  const styles = useStyles();
   return (
     <View accessibilityLabel={`Progress: ${STEPS.slice(0, current).join(', ')} done. Next: ${STEPS[current]}.`}>
       <View style={styles.track}>
@@ -47,7 +48,7 @@ export function IncidentProgress({ current }: { current: 1 | 2 }) {
 
 const DOT = 16;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   track: {
     position: 'absolute',
     top: DOT / 2 - 1,
@@ -67,4 +68,4 @@ const styles = StyleSheet.create({
   labelDone: { ...type.footnoteStrong, color: colors.greenDark },
   labelCurrent: { ...type.footnoteStrong, color: colors.ink },
   labelTodo: { ...type.label, color: colors.textMuted },
-});
+}));

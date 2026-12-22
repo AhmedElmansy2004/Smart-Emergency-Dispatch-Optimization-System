@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { clockTime } from '@/lib/format';
 import type { Incident } from '@/lib/types';
-import { colors, fonts, radii, spacing, type } from '@/theme';
+import { fonts, makeStyles, radii, spacing, type, useTheme } from '@/theme';
 
 type StepState = 'done' | 'current' | 'todo';
 
@@ -39,6 +39,7 @@ function steps(incident: Incident): Step[] {
 
 /** Penpot "timeline card". */
 export function IncidentTimeline({ incident }: { incident: Incident }) {
+  const styles = useStyles();
   const list = steps(incident);
 
   return (
@@ -70,6 +71,8 @@ export function IncidentTimeline({ incident }: { incident: Incident }) {
 }
 
 function Dot({ state }: { state: StepState }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   if (state === 'done') {
     return (
       <View style={[styles.dot, styles.dotDone]}>
@@ -92,7 +95,7 @@ function Dot({ state }: { state: StepState }) {
 
 const DOT = 16;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -120,4 +123,4 @@ const styles = StyleSheet.create({
   dotTodo: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border },
   ring: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(37, 99, 235, 0.18)' },
   dotCurrent: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.blue },
-});
+}));

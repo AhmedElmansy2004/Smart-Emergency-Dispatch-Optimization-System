@@ -1,9 +1,10 @@
 import Svg, { Path } from 'react-native-svg';
 
-import { colors } from '@/theme';
+import { useTheme } from '@/theme';
 
 /** White check mark from Penpot's step dots (12px) and the resolved badge (24px). */
 export function CheckIcon({ size }: { size: 12 | 24 }) {
+  const { colors } = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path

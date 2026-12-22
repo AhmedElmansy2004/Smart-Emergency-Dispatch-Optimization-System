@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountButton } from '@/components/AccountButton';
@@ -13,7 +13,7 @@ import { useReportLocation } from '@/features/report/useReportLocation';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import type { Severity } from '@/lib/types';
-import { colors, spacing, type } from '@/theme';
+import { makeStyles, spacing, type } from '@/theme';
 
 const MAX_DESCRIPTION = 280;
 
@@ -22,6 +22,7 @@ const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** Penpot "Citizen / 01 Location access" (while locating) and "Citizen / 02 Report". */
 export default function ReportScreen() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { location, retry, setManual } = useReportLocation();
@@ -113,7 +114,7 @@ export default function ReportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1, backgroundColor: colors.background },
   content: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl },
   topBar: { alignItems: 'flex-end' },
@@ -124,4 +125,4 @@ const styles = StyleSheet.create({
   description: { marginTop: 22 },
   spacer: { flex: 1, minHeight: 38 },
   error: { ...type.footnote, color: colors.red, marginBottom: spacing.md, textAlign: 'center' },
-});
+}));
