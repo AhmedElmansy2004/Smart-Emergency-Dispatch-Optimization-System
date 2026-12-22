@@ -58,7 +58,10 @@ const operators = new Map<string, Operator>([
   ['o-3', { operatorId: 'o-3', status: 'BUSY', latitude: 31.2189, longitude: 29.9611 }],
 ]);
 
-const incidents: Incident[] = [
+/** Incidents as the database stores them: the operator's name is looked up when one is returned. */
+type StoredIncident = Omit<Incident, 'operatorName'>;
+
+const incidents: StoredIncident[] = [
   {
     incidentId: '4f2c8a10-4102-4c1e-9b7a-2d0f6e1a4102',
     citizenId: 'c-1',
@@ -193,6 +196,12 @@ const ACTIVE: IncidentStatus[] = ['ASSIGNED', 'ARRIVED'];
 
 const copy = <T extends object>(value: T): T => ({ ...value });
 
+/** Like the server's LEFT JOIN users: adds the operator's name (null while PENDING). */
+const toIncident = (incident: StoredIncident): Incident => ({
+  ...incident,
+  operatorName: users.find((u) => u.userId === incident.operatorId)?.name ?? null,
+});
+
 // ---------------------------------------------------------------------------
 // API
 
@@ -246,7 +255,7 @@ export const mockApi = {
     else if (req.description.length > 500) errors.push('description: size must be between 0 and 500');
     throwIfInvalid(errors);
 
-    const incident: Incident = {
+    const incident: StoredIncident = {
       incidentId: globalThis.crypto?.randomUUID?.() ?? `inc-${Date.now().toString(36)}`,
       citizenId: user.userId,
       operatorId: null,
@@ -261,7 +270,7 @@ export const mockApi = {
       resolvedAt: null,
     };
     incidents.push(incident);
-    return copy(incident);
+    return toIncident(incident);
   },
 
   /** GET /api/incidents/mine (citizen), newest first */
@@ -271,7 +280,7 @@ export const mockApi = {
     return incidents
       .filter((i) => i.citizenId === user.userId)
       .sort((a, b) => b.reportedAt.localeCompare(a.reportedAt))
-      .map(copy);
+      .map(toIncident);
   },
 
   /** GET /api/operators/me */
@@ -312,7 +321,7 @@ export const mockApi = {
     await delay(200);
     const operator = currentOperator();
     const active = incidents.find((i) => i.operatorId === operator.operatorId && ACTIVE.includes(i.status));
-    return active ? copy(active) : null;
+    return active ? toIncident(active) : null;
   },
 
   /** POST /api/incidents/{id}/arrive */
@@ -324,7 +333,7 @@ export const mockApi = {
     if (incident.status !== 'ASSIGNED')
       throw new ApiError(`Cannot arrive at an incident that is ${incident.status} (must be ASSIGNED)`, 409);
     Object.assign(incident, { status: 'ARRIVED', arrivedAt: nowIso() });
-    return copy(incident);
+    return toIncident(incident);
   },
 
   /** POST /api/incidents/{id}/resolve. The operator becomes AVAILABLE again. */
@@ -336,7 +345,7 @@ export const mockApi = {
     if (incident.status !== 'ARRIVED') throw new ApiError('Cannot resolve an incident that is not ARRIVED', 409);
     Object.assign(incident, { status: 'RESOLVED', resolvedAt: nowIso() });
     operator.status = 'AVAILABLE';
-    return copy(incident);
+    return toIncident(incident);
   },
 };
 
@@ -367,7 +376,7 @@ export async function mockAssignIncident(): Promise<Incident> {
   };
   const template = MOCK_INCIDENT_TEMPLATES[Math.floor(Math.random() * MOCK_INCIDENT_TEMPLATES.length)];
   const timestamp = nowIso();
-  const incident: Incident = {
+  const incident: StoredIncident = {
     incidentId: globalThis.crypto?.randomUUID?.() ?? `inc-${Date.now().toString(36)}`,
     citizenId: 'c-2',
     operatorId: operator.operatorId,
@@ -384,5 +393,5 @@ export async function mockAssignIncident(): Promise<Incident> {
   };
   incidents.push(incident);
   operator.status = 'BUSY';
-  return copy(incident);
+  return toIncident(incident);
 }

@@ -16,13 +16,14 @@ interface Step {
 
 /** Reported → Unit assigned → Unit arriving → Resolved, from the incident's timestamps. */
 function steps(incident: Incident): Step[] {
-  const { status, reportedAt, assignedAt, arrivedAt, resolvedAt } = incident;
+  const { status, reportedAt, assignedAt, arrivedAt, resolvedAt, operatorName } = incident;
   const done = (iso: string | null) => (iso ? clockTime(iso) : null);
 
   return [
     { label: 'Reported', state: 'done', meta: done(reportedAt) },
     assignedAt
-      ? { label: 'Unit assigned', state: 'done', meta: done(assignedAt) }
+      ? // Penpot: "14:02 · SWAT-014", with the operator's name in place of the unit code
+        { label: 'Unit assigned', state: 'done', meta: [done(assignedAt), operatorName].filter(Boolean).join(' · ') }
       : { label: 'Unit assigned', state: 'current', meta: 'Waiting for a free unit' },
     arrivedAt
       ? { label: 'Unit arrived', state: 'done', meta: done(arrivedAt) }

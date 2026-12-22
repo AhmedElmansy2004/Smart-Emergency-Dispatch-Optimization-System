@@ -8,6 +8,7 @@ public record Incident(
         String incidentId,
         String citizenId,
         String operatorId,
+        String operatorName,
 
         BigDecimal locationLatitude,
         BigDecimal locationLongitude,

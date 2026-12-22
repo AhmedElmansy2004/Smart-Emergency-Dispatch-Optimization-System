@@ -36,6 +36,8 @@ export interface Incident {
   incidentId: string;
   citizenId: string;
   operatorId: string | null;
+  /** The assigned operator's name; null while PENDING. */
+  operatorName: string | null;
   latitude: number;
   longitude: number;
   severity: Severity;

@@ -151,7 +151,7 @@ class RealtimeWebSocketIntegrationTest {
     /** Builds a synthetic {@link Incident} snapshot for publishing domain events in tests. */
     private static Incident incident(IncidentStatus status, String operatorId) {
         LocalDateTime now = LocalDateTime.now();
-        return new Incident("inc-1", "u-cit-1", operatorId,
+        return new Incident("inc-1", "u-cit-1", operatorId, operatorId == null ? null : "Test Operator",
                 new BigDecimal("31.2"), new BigDecimal("29.9"), 4, "test", status,
                 now, operatorId == null ? null : now, status == IncidentStatus.ARRIVED ? now : null, null);
     }

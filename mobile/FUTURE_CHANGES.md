@@ -4,46 +4,7 @@ Changes the mobile app needs from other parts of the system, found while buildin
 
 ---
 
-## 1. Send the operator's name with each incident
-
-**Where:** backend (`demo/`)
-
-**Why:** the designs show which operator is handling a citizen's incident (for example "SWAT-014 · 1.2 km away"
-on My reports and "14:02 · SWAT-014" on the incident timeline). There are no unit codes in the
-database, but every operator has a name in `users`. The incident response only sends `operatorId`, so the
-citizen's app has no name to show.
-
-**Change:**
-
-1. `IncidentRepository`: in `findById`, `findByCitizen` and `findActiveByOperator`, join `users` to get the
-   operator's name. Use a `LEFT JOIN`, because `PENDING` incidents have no operator:
-
-   ```sql
-   SELECT i.incident_id, i.citizen_id, i.operator_id,
-          i.location_latitude, i.location_longitude,
-          i.severity, i.description, i.status,
-          i.reported_at, i.assigned_at, i.arrived_at, i.resolved_at,
-          u.name AS operator_name
-   FROM incident i
-   LEFT JOIN users u ON u.user_id = i.operator_id
-   WHERE ...
-   ```
-
-2. `Incident` record: add `String operatorName` after `operatorId`.
-3. `IncidentResponse`: add `String operatorName` after `operatorId`, and pass `incident.operatorName()` in `from()`.
-
-**Mobile side, when this lands:**
-
-- `src/lib/types.ts`: add `operatorName: string | null` to `Incident`.
-- `src/lib/api.ts` mock: fill `operatorName` from the mock users.
-- Citizen screens show the operator's name where the designs show "SWAT-014". Until then, they leave it out.
-
-**Not needed on the operator's own screens:** the operator's name comes back in the login response, so the
-operator screen can show it already.
-
----
-
-## 2. Let an operator go off duty after resolving
+## 1. Let an operator go off duty after resolving
 
 **Where:** database procedures (`db/init/03-procedure.sql`) and backend (`demo/`)
 
