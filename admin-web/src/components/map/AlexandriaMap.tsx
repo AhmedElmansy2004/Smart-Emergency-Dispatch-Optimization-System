@@ -5,7 +5,7 @@ import type { LngLat } from '../../api/routingApi';
 import { trimRouteFromPoint } from '../../api/routingApi';
 import type { IncidentResponse, OperatorResponse } from '../../types/dispatch';
 import type { ThemeMode } from '../../types/map';
-import { computeAgingPriority } from '../../types/dispatch';
+import { computeAgingPriority, formatIncidentCode, formatOperatorLabel } from '../../types/dispatch';
 import {
   ALEXANDRIA_CENTER,
   ALEXANDRIA_DEFAULT_ZOOM,
@@ -53,10 +53,11 @@ function buildRoutesGeoJson(
 
   for (const inc of incidents) {
     if (!inc.operatorId) continue;
+    if (!Number.isFinite(inc.latitude) || !Number.isFinite(inc.longitude)) continue;
     const isSelected = inc.incidentId === selectedIncidentId;
     if (clusterMode && !isSelected) continue;
     const op = opMap.get(inc.operatorId);
-    if (!op) continue;
+    if (!op || !Number.isFinite(op.latitude) || !Number.isFinite(op.longitude)) continue;
 
     let coords: LngLat[];
     if (isSelected && activeRoadCoords && activeRoadCoords.length >= 2) {
@@ -107,17 +108,19 @@ function buildRoutesGeoJson(
 function buildUnitsGeoJson(operators: OperatorResponse[]): GeoJSON.FeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: operators.map((op) => ({
-      type: 'Feature',
-      properties: {
-        operatorId: op.operatorId,
-        status: op.status
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: [op.longitude, op.latitude]
-      }
-    }))
+    features: operators
+      .filter((op) => Number.isFinite(op.latitude) && Number.isFinite(op.longitude))
+      .map((op) => ({
+        type: 'Feature',
+        properties: {
+          operatorId: op.operatorId,
+          status: op.status
+        },
+        geometry: {
+          type: 'Point',
+          coordinates: [op.longitude, op.latitude]
+        }
+      }))
   };
 }
 
@@ -127,19 +130,21 @@ function buildIncidentsGeoJson(
 ): GeoJSON.FeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: incidents.map((inc) => ({
-      type: 'Feature',
-      properties: {
-        incidentId: inc.incidentId,
-        severity: inc.severity,
-        status: inc.status,
-        selected: inc.incidentId === selectedIncidentId ? 1 : 0
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: [inc.longitude, inc.latitude]
-      }
-    }))
+    features: incidents
+      .filter((inc) => Number.isFinite(inc.latitude) && Number.isFinite(inc.longitude))
+      .map((inc) => ({
+        type: 'Feature',
+        properties: {
+          incidentId: inc.incidentId,
+          severity: inc.severity,
+          status: inc.status,
+          selected: inc.incidentId === selectedIncidentId ? 1 : 0
+        },
+        geometry: {
+          type: 'Point',
+          coordinates: [inc.longitude, inc.latitude]
+        }
+      }))
   };
 }
 
@@ -160,6 +165,8 @@ function addOverlayLayers(
   const red = isDark ? '#D4312C' : '#C62828';
   const orange = isDark ? '#C2410C' : '#B8420A';
   const amber = isDark ? '#F0B429' : '#B45309';
+  const purple = isDark ? '#A855F7' : '#7C3AED';
+  const pink = isDark ? '#F472B6' : '#DB2777';
   const cand = isDark ? '#98989F' : '#636368';
 
   if (!map.getSource('routes')) {
@@ -267,8 +274,8 @@ function addOverlayLayers(
         5, red,
         4, orange,
         3, amber,
-        2, busy,
-        off
+        2, purple,
+        pink
       ],
       'circle-stroke-width': 2.5,
       'circle-stroke-color': rim
@@ -372,7 +379,7 @@ export function AlexandriaMap({
       return;
     }
     const target = curInc.find((i) => i.incidentId === curSel);
-    if (!target) {
+    if (!target || !Number.isFinite(target.latitude) || !Number.isFinite(target.longitude)) {
       setCalloutPos(null);
       return;
     }
@@ -520,10 +527,10 @@ export function AlexandriaMap({
         const { priority } = computeAgingPriority(selectedIncident.severity, selectedIncident.reportedAt);
         const isPending = selectedIncident.status === 'PENDING' || !selectedIncident.operatorId;
         return {
-          title: `${selectedIncident.incidentId} · ${selectedIncident.district ?? 'Alexandria'}`,
+          title: `${formatIncidentCode(selectedIncident.incidentId)} · ${selectedIncident.district ?? 'Alexandria'}`,
           right: isPending
             ? `PRI ${priority.toFixed(2)} · Pending`
-            : `${selectedIncident.operatorId} · ${selectedIncident.etaSeconds ?? 26}s`,
+            : `${formatOperatorLabel(selectedIncident.operatorId, operators)} · ${selectedIncident.etaSeconds ?? 26}s`,
           isUrgent: isPending
         };
       })()

@@ -56,13 +56,13 @@
   --sev-3-fg: #805300;
   --sev-3-solid: #B45309;
 
-  --sev-2-bg: #E8F2FF;
-  --sev-2-fg: #0058B8;
-  --sev-2-solid: #0071EC;
+  --sev-2-bg: #F3EEFF;
+  --sev-2-fg: #6D28D9;
+  --sev-2-solid: #7C3AED;
 
-  --sev-1-bg: #EFEFF4;
-  --sev-1-fg: #525257;
-  --sev-1-solid: #636368;
+  --sev-1-bg: #FCE7F3;
+  --sev-1-fg: #BE185D;
+  --sev-1-solid: #DB2777;
 
   /* Incident Statuses */
   --status-pending-bg: #FDECEC;
@@ -179,13 +179,13 @@
   --sev-3-fg: #F5C451;
   --sev-3-solid: #F0B429;
 
-  --sev-2-bg: #1D2B3D;
-  --sev-2-fg: #75B8FF;
-  --sev-2-solid: #3F9EFF;
+  --sev-2-bg: #2D1D47;
+  --sev-2-fg: #D8B4FE;
+  --sev-2-solid: #A855F7;
 
-  --sev-1-bg: #252528;
-  --sev-1-fg: #AEAEB2;
-  --sev-1-solid: #98989F;
+  --sev-1-bg: #3B1A2E;
+  --sev-1-fg: #F9A8D4;
+  --sev-1-solid: #F472B6;
 
   --status-pending-bg: #3B1A1C;
   --status-pending-fg: #FF8585;
