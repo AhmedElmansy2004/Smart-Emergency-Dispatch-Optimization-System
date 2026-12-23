@@ -114,7 +114,99 @@ do_run() {
     do_check "$succeeded"
 }
 
+# ---------------------------------------------------------------- full run
+# runs everything in one command: clean db, operators, citizens, then waits until every incident is resolved
+#   ./loadtest.sh full baseline            # numbers from config.py
+#   ./loadtest.sh full baseline 50 200     # 50 operators and 200 incidents, in the baseline time window
+
+OPS_PID=""
+OPS_LOG=""
+
+# stop the operators like ctrl+c, then show their totals and timing table
+stop_operators() {
+    if [ -n "$OPS_PID" ] && kill -0 "$OPS_PID" 2>/dev/null; then
+        kill -INT "$OPS_PID"
+        wait "$OPS_PID" || true
+    fi
+    OPS_PID=""
+    if [ -n "$OPS_LOG" ]; then
+        grep -A 100 "^stopped" "$OPS_LOG" || true
+        rm -f "$OPS_LOG"
+        OPS_LOG=""
+    fi
+}
+
+do_full() {
+    local tier="${1:-}"
+    case "$tier" in
+        smoke|baseline|stress|spike) ;;
+        *) echo "Usage: $0 full smoke|baseline|stress|spike [operators] [incidents]"; exit 1 ;;
+    esac
+
+    # the numbers you gave, or the ones in config.py
+    local operators incidents
+    operators="${2:-$("$PYTHON" -c "import config; print(config.${tier^^}['simulated_operators'])")}"
+    incidents="${3:-$("$PYTHON" -c "import config; print(config.${tier^^}['incidents'])")}"
+
+    if ! curl -s -o /dev/null --max-time 5 "$BASE_URL/"; then
+        echo "Server is not answering at $BASE_URL. Start the Spring app first."
+        exit 1
+    fi
+
+    echo "==> Restoring clean database..."
+    do_restore
+
+    # start the operators in the background and keep what they print in a file
+    echo "==> Starting $operators operators..."
+    OPS_LOG=$(mktemp)
+    set -m   # so the operators still get ctrl+c while running in the background
+    (cd operators && exec "$PYTHON" -u operator_sim.py --start 1 --end "$operators" --server "$BASE_URL") > "$OPS_LOG" 2>&1 &
+    OPS_PID=$!
+    set +m
+    trap stop_operators EXIT
+
+    # wait until every operator is on duty
+    until grep -q "on duty: $operators/$operators" "$OPS_LOG"; do
+        if ! kill -0 "$OPS_PID" 2>/dev/null; then
+            echo "Operators stopped:"; cat "$OPS_LOG"; exit 1
+        fi
+        sleep 2
+    done
+    echo "All $operators operators are on duty."
+
+    # run the citizen script as it is, only the number of incidents is changed in memory
+    echo "==> Sending $incidents incidents ('$tier' time window)..."
+    local out
+    out=$(mktemp)
+    "$PYTHON" -u - "$tier" "$incidents" <<'EOF' | tee "$out"
+import runpy, sys, config
+getattr(config, sys.argv[1].upper())["incidents"] = int(sys.argv[2])
+sys.argv = ["citizen_load_tests.py", sys.argv[1]]
+runpy.run_path("citizen_load_tests.py", run_name="__main__")
+EOF
+    local succeeded
+    succeeded=$(grep -oE 'Succeeded: [0-9]+' "$out" | grep -oE '[0-9]+' || true)
+    rm -f "$out"
+
+    # wait until no test incident is left unresolved
+    echo "==> Waiting until every incident is resolved..."
+    local left
+    while true; do
+        left=$(sql_value "SELECT COUNT(*) FROM incident WHERE description LIKE '$TEST_DESCRIPTION_PATTERN' AND status <> 'RESOLVED';")
+        [ "$left" = "0" ] && break
+        echo "    not resolved yet: $left   ($(grep 'on duty' "$OPS_LOG" | tail -1 || true))"
+        sleep 10
+    done
+
+    echo "==> All incidents resolved. Stopping operators..."
+    stop_operators
+
+    echo "==> Checking database..."
+    do_check "$succeeded"
+}
+
 case "${1:-}" in
+    full)    do_full "${2:-}" "${3:-}" "${4:-}" ;;
     save)    do_save ;;
     restore) do_restore ;;
     check)   do_check ;;

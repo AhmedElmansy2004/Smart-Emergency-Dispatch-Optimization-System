@@ -1,0 +1,27 @@
+==> Restoring clean database...
+Database 'dispatch' restored from clean_snapshot.sql.
+==> Starting 500 operators...
+All 500 operators are on duty.
+==> Sending 5000 incidents ('stress' time window)...
+Window (UTC): 2026-12-23 14:52:09 -> 2026-12-23 14:57:09
+Total time: 300.01 s | Throughput: 16.67 req/s
+Succeeded: 5000 | Failed: 0
+Average: 12.46 ms | p95: 20.57 ms | Max: 298.31 ms
+==> Waiting until every incident is resolved...
+    not resolved yet: 112   (on duty: 500/500   on mission: 115   resolved: 4788   errors: 0)
+    not resolved yet: 26   (on duty: 500/500   on mission: 57   resolved: 4943   errors: 0)
+    not resolved yet: 9   (on duty: 500/500   on mission: 18   resolved: 4982   errors: 0)
+    not resolved yet: 5   (on duty: 500/500   on mission: 7   resolved: 4993   errors: 0)
+==> All incidents resolved. Stopping operators...
+stopped. resolved: 5000   errors: 0
+call               count    avg ms    p95 ms    max ms
+signup               500      84.3      94.0     111.1
+websocket            500       2.0       6.6      13.3
+get_me               500       2.0       4.3      31.6
+go_on_duty           500       8.9      18.9      28.5
+send_location      69480      12.5      22.3     347.6
+arrive              5000      11.6      22.9     291.4
+resolve             5000      14.1      25.5     300.2
+==> Checking database...
+Test incidents in DB: 5000
+Count check: PASS (DB 5000 == Succeeded 5000)

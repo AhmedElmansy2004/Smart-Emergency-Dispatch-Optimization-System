@@ -6,3 +6,4 @@ dist/
 .venv/
 __pycache__/
 loadTests/operators/cache/
+loadTests/clean_snapshot.sql
