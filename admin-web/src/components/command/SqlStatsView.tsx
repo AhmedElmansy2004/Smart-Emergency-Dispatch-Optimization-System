@@ -87,6 +87,18 @@ export function SqlStatsView({
         <MetricRow label="Resolved (last hour)" value={stats.resolvedLastHour.toLocaleString()} />
       </section>
 
+      {stats.liveConnections && (
+        <section aria-label="Live WebSocket connections">
+          <h2 style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+            Live WebSocket sessions (/ws)
+          </h2>
+          <MetricRow label="Total connected sockets" value={stats.liveConnections.total.toLocaleString()} />
+          <MetricRow label="Connected operators" value={stats.liveConnections.operators.toLocaleString()} />
+          <MetricRow label="Connected citizens" value={stats.liveConnections.citizens.toLocaleString()} />
+          <MetricRow label="Connected admins" value={stats.liveConnections.admins.toLocaleString()} />
+        </section>
+      )}
+
       {IS_MOCK_MODE && (
         <section
           aria-label="Frontend simulation controls"

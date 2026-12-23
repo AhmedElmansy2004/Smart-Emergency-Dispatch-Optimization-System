@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchAdminSnapshot } from '../api/adminApi';
+import { fetchAdminSnapshot, fetchBackendAdminStats, mapBackendAdminStats } from '../api/adminApi';
 import { DispatchSocketClient } from '../api/dispatchSocket';
 import { IS_MOCK_MODE } from '../api/httpClient';
 import { fetchRoadRoute, trimRouteFromPoint, type RoadRoute } from '../api/routingApi';
@@ -31,18 +31,96 @@ function readInitialWsOffline(): boolean {
   return new URLSearchParams(window.location.search).get('ws') === 'offline';
 }
 
+function buildEmptyLiveSnapshot(): AdminSnapshot {
+  return {
+    stats: {
+      avgResponseSec: 0,
+      minResponseSec: 0,
+      maxResponseSec: 0,
+      incidentsPerHour: 0,
+      incidentsPerHourDelta: '24h SQL window',
+      unitUtilizationPct: 0,
+      availableUnits: 0,
+      busyUnits: 0,
+      offDutyUnits: 0,
+      totalUnits: 0,
+      activeIncidents: 0,
+      pendingIncidents: 0,
+      assignedIncidents: 0,
+      arrivedIncidents: 0,
+      resolvedLastHour: 0,
+      highSeverityCount: 0
+    },
+    incidents: [],
+    operators: [],
+    syncedAt: new Date().toISOString()
+  };
+}
+
+function upsertIncident(prev: AdminSnapshot, incoming: IncidentResponse): AdminSnapshot {
+  const idx = prev.incidents.findIndex((i) => i.incidentId === incoming.incidentId);
+  const nextIncidents =
+    idx >= 0
+      ? prev.incidents.map((i, k) => (k === idx ? { ...i, ...incoming } : i))
+      : [incoming, ...prev.incidents];
+  const active = nextIncidents.filter((i) => i.status !== 'RESOLVED');
+  return {
+    ...prev,
+    incidents: active,
+    stats: {
+      ...prev.stats,
+      activeIncidents: active.length,
+      pendingIncidents: active.filter((i) => i.status === 'PENDING').length,
+      assignedIncidents: active.filter((i) => i.status === 'ASSIGNED').length,
+      arrivedIncidents: active.filter((i) => i.status === 'ARRIVED').length,
+      highSeverityCount: active.filter((i) => i.severity >= 4).length
+    },
+    syncedAt: new Date().toISOString()
+  };
+}
+
+function upsertOperator(prev: AdminSnapshot, incoming: OperatorResponse): AdminSnapshot {
+  const idx = prev.operators.findIndex((o) => o.operatorId === incoming.operatorId);
+  const nextOperators =
+    idx >= 0
+      ? prev.operators.map((o, k) =>
+          k === idx ? { ...o, ...incoming, callsign: o.callsign ?? incoming.callsign ?? incoming.operatorId } : o
+        )
+      : [...prev.operators, { ...incoming, callsign: incoming.callsign ?? incoming.operatorId }];
+
+  const availableUnits = nextOperators.filter((o) => o.status === 'AVAILABLE').length;
+  const busyUnits = nextOperators.filter((o) => o.status === 'BUSY').length;
+  const offDutyUnits = nextOperators.filter((o) => o.status === 'OFF_DUTY').length;
+  const totalUnits = Math.max(prev.stats.totalUnits, nextOperators.length);
+
+  return {
+    ...prev,
+    operators: nextOperators,
+    stats: {
+      ...prev.stats,
+      availableUnits,
+      busyUnits,
+      offDutyUnits,
+      totalUnits
+    },
+    syncedAt: new Date().toISOString()
+  };
+}
+
 export function CommandMapPage() {
   const { theme } = useTheme();
   const { session, signOut } = useAuth();
 
   const [profile, setProfile] = useState<SimulationProfile>(readInitialProfile);
   const [wsOfflineSim, setWsOfflineSim] = useState<boolean>(readInitialWsOffline);
-  const [snapshot, setSnapshot] = useState<AdminSnapshot>(() => buildAlexandriaSnapshot(readInitialProfile()));
+  const [snapshot, setSnapshot] = useState<AdminSnapshot>(() =>
+    IS_MOCK_MODE ? buildAlexandriaSnapshot(readInitialProfile()) : buildEmptyLiveSnapshot()
+  );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activeTab, setActiveTab] = useState<SheetTab>('queue');
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(() =>
-    readInitialProfile() === 'stress' ? 'INC-99842' : 'INC-4091'
+    IS_MOCK_MODE ? (readInitialProfile() === 'stress' ? 'INC-99842' : 'INC-4091') : null
   );
   const [wsState, setWsState] = useState<WsConnectionState>(() => ({
     connected: !readInitialWsOffline(),
@@ -131,25 +209,48 @@ export function CommandMapPage() {
     };
   }, [selectedIncident?.incidentId, selectedIncident?.operatorId, snapshot.operators]);
 
-  // Mock live 2.5s telemetry loop OR real Spring Boot REST + WebSocket wiring
+  // Mock live 2.5s telemetry loop OR real Spring Boot REST + /ws incremental event wiring
   useEffect(() => {
     if (!IS_MOCK_MODE && session) {
       let active = true;
-      fetchAdminSnapshot()
-        .then((data) => {
-          if (!active) return;
-          setSnapshot(data);
-          setSelectedIncidentId((prev) => prev ?? data.incidents[0]?.incidentId ?? null);
-        })
-        .catch(() => {
-          // Keep current state; WebSocket status banner surfaces reconnect state
-        });
+
+      const syncFromRest = () => {
+        fetchAdminSnapshot(24)
+          .then((data) => {
+            if (!active) return;
+            setSnapshot((prev) => ({
+              stats: data.stats,
+              incidents: data.incidents.length > 0 ? data.incidents : prev.incidents,
+              operators: data.operators.length > 0 ? data.operators : prev.operators,
+              syncedAt: data.syncedAt
+            }));
+            if (data.incidents.length > 0) {
+              setSelectedIncidentId((prev) => prev ?? data.incidents[0]?.incidentId ?? null);
+            }
+          })
+          .catch(() => {
+            // Keep current state; WebSocket status banner surfaces reconnect state
+          });
+      };
+
+      syncFromRest();
 
       const socket = new DispatchSocketClient(session.token, {
-        onSnapshot: (data) => {
+        onConnected: () => {
+          if (active) syncFromRest();
+        },
+        onIncidentEvent: (inc) => {
           if (!active) return;
-          setSnapshot(data);
           setNowMs(Date.now());
+          setSnapshot((prev) => upsertIncident(prev, inc));
+          if (inc.status !== 'RESOLVED') {
+            setSelectedIncidentId((prev) => prev ?? inc.incidentId);
+          }
+        },
+        onUnitLocation: (op) => {
+          if (!active) return;
+          setNowMs(Date.now());
+          setSnapshot((prev) => upsertOperator(prev, op));
         },
         onStatusChange: (status) => {
           if (active) setWsState(status);
@@ -157,8 +258,26 @@ export function CommandMapPage() {
       });
       socket.connect();
 
+      // Refresh SQL reporting view metrics every 10s while live
+      const statsTimer = window.setInterval(() => {
+        fetchBackendAdminStats(24)
+          .then((raw) => {
+            if (!active) return;
+            setNowMs(Date.now());
+            setSnapshot((prev) => ({
+              ...prev,
+              stats: mapBackendAdminStats(raw, prev.incidents),
+              syncedAt: raw.generatedAt || new Date().toISOString()
+            }));
+          })
+          .catch(() => {
+            // ignore transient poll error; next tick retries
+          });
+      }, 10_000);
+
       return () => {
         active = false;
+        window.clearInterval(statsTimer);
         socket.disconnect();
       };
     }
@@ -231,7 +350,7 @@ export function CommandMapPage() {
             : null
         }
         onSelectIncident={handleSelectIncidentById}
-        clusterMode={profile === 'stress'}
+        clusterMode={profile === 'stress' || snapshot.incidents.length >= 80}
         onMapReady={(handle) => {
           mapHandleRef.current = handle;
         }}
