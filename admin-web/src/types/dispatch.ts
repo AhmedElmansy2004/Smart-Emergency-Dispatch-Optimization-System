@@ -33,7 +33,48 @@ export interface OperatorResponse {
   assignedIncidentId?: string | null;
 }
 
-/** Planned GET /api/admin/stats SQL aggregation payload */
+/** Exact nested DTO returned by backend GET /api/admin/stats (AdminStats.java) */
+export interface BackendAdminStatsResponse {
+  generatedAt: string;
+  windowHours: number;
+  responseTimes: {
+    arrivedCount: number | null;
+    avgResponseSec: number | null;
+    minResponseSec: number | null;
+    maxResponseSec: number | null;
+    assignedCount: number | null;
+    avgDispatchSec: number | null;
+    minDispatchSec: number | null;
+    maxDispatchSec: number | null;
+  } | null;
+  fleet: {
+    totalUnits: number | null;
+    availableUnits: number | null;
+    busyUnits: number | null;
+    offDutyUnits: number | null;
+  } | null;
+  incidentsPerHour: Array<{
+    hourBucket: string;
+    reportedCount: number;
+    resolvedCount: number;
+  }>;
+  unitUtilization: Array<{
+    operatorId: string;
+    name: string;
+    currentStatus: OperatorStatus;
+    busySec: number;
+    onDutySec: number;
+    utilization: number;
+  }>;
+  liveConnections: {
+    total: number;
+    operators: number;
+    citizens: number;
+    admins: number;
+  } | null;
+}
+
+/** Normalized KPI view model consumed by the Admin Web UI */
 export interface AdminStats {
   avgResponseSec: number;
   minResponseSec: number;
@@ -51,6 +92,28 @@ export interface AdminStats {
   arrivedIncidents: number;
   resolvedLastHour: number;
   highSeverityCount: number;
+  liveConnections?: {
+    total: number;
+    operators: number;
+    citizens: number;
+    admins: number;
+  };
+}
+
+/** Exact raw-JSON WebSocket envelope from backend /ws (RealtimeEnvelope.java) */
+export type RealtimeEventType =
+  | 'incident_created'
+  | 'incident_assigned'
+  | 'incident_updated'
+  | 'unit_location'
+  | 'ping'
+  | 'pong'
+  | 'error';
+
+export interface RealtimeEnvelope<T = unknown> {
+  event: RealtimeEventType;
+  timestamp: string;
+  data: T;
 }
 
 export interface WsConnectionState {

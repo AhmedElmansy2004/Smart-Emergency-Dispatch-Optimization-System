@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { IS_MOCK_MODE } from '../api/httpClient';
 import { fetchRoadRoute, type LngLat } from '../api/routingApi';
 import { AlexandriaMap } from '../components/map/AlexandriaMap';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -14,8 +15,8 @@ export function LoginPage() {
   const { theme } = useTheme();
   const { signIn } = useAuth();
 
-  const [email, setEmail] = useState('admin@alexandria.gov.eg');
-  const [password, setPassword] = useState('Admin123!');
+  const [email, setEmail] = useState(IS_MOCK_MODE ? 'sara.admin@crovia.test' : '');
+  const [password, setPassword] = useState(IS_MOCK_MODE ? 'Admin123!' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -186,7 +187,7 @@ export function LoginPage() {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@alexandria.gov.eg"
+              placeholder="sara.admin@crovia.test"
               style={{
                 height: 44,
                 padding: '0 14px',

@@ -1,8 +1,10 @@
 .env
 .env.local
 .vscode
+.vite/
 node_modules/
 dist/
+
 .venv/
 __pycache__/
 loadTests/operators/cache/

@@ -12,21 +12,21 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-- **Seeded Dev Login (mock mode):** `admin@alexandria.gov.eg` / `Admin123!` (entering `wrong` demonstrates the invalid-credentials error state).
+- **Seeded Admin Login:** `sara.admin@crovia.test` (in `mock` mode any password except `wrong` signs in; enter `wrong` to test the inline error state).
 - **Light / Dark Toggle:** Top-right `Light | Dark` pill switches UI tokens and the MapLibre Alexandria vector map style simultaneously.
 - **Demo / Stress-Test Controls:** Open the **`SQL Stats`** tab in the left sheet (or append `?mode=stress&ws=offline` to the URL) to inspect Baseline (`100` units, `19` active) vs. Stress (`500` units, `1,428` active, `99.8%` utilization, 500-char report truncation, WebGL map clusters, and WebSocket disconnect banner).
 
 ## Connecting to Spring Boot Backend
 
-Once `/api/admin/stats`, `/api/admin/incidents`, `/api/admin/operators`, and `/ws/admin` are implemented in `demo/`:
-
 1. Update `.env`:
    ```env
    VITE_API_BASE_URL=http://localhost:8080
-   VITE_WS_URL=ws://localhost:8080/ws/admin
+   VITE_WS_URL=ws://localhost:8080/ws
    VITE_DATA_MODE=live
    ```
 2. Restart `npm run dev`.
+   - Authenticates via `POST /api/auth/login` (`role === "ADMIN"`), polls SQL views via `GET /api/admin/stats?hours=24`, and streams incremental `incident_created`, `incident_updated`, and `unit_location` frames over `/ws` (with 20s heartbeat pings).
+   - Automatically hydrates initial incidents/operators if `GET /api/admin/incidents` and `GET /api/admin/operators` are added on the backend, and degrades gracefully (`404`-safe) while only `/api/admin/stats` + `/ws` exist.
 
 ## Shared Map Config for Mobile App
 

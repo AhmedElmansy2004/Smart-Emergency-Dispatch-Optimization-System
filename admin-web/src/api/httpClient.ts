@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
-export const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws/admin';
+export const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws';
 export const IS_MOCK_MODE = (import.meta.env.VITE_DATA_MODE || 'mock').toLowerCase() !== 'live';
 
 let authTokenProvider: () => string | null = () => null;
