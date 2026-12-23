@@ -8,18 +8,20 @@ import type { QueueFilter } from '../components/command/IncidentQueue';
 import { LeftCommandSheet, type SheetTab } from '../components/command/LeftCommandSheet';
 import { TelemetryIsland } from '../components/command/TelemetryIsland';
 import { AlexandriaMap, type AlexandriaMapHandle } from '../components/map/AlexandriaMap';
+import { MapColorLegend } from '../components/map/MapColorLegend';
 import { ZoomControls } from '../components/map/ZoomControls';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { buildAlexandriaSnapshot } from '../mocks/alexandriaData';
 import { advanceSimulationTick } from '../mocks/simulationEngine';
-import type {
-  AdminSnapshot,
-  IncidentResponse,
-  OperatorResponse,
-  SimulationProfile,
-  WsConnectionState
+import {
+  isUuidLike,
+  type AdminSnapshot,
+  type IncidentResponse,
+  type OperatorResponse,
+  type SimulationProfile,
+  type WsConnectionState
 } from '../types/dispatch';
 
 function readInitialProfile(): SimulationProfile {
@@ -79,14 +81,55 @@ function upsertIncident(prev: AdminSnapshot, incoming: IncidentResponse): AdminS
   };
 }
 
-function upsertOperator(prev: AdminSnapshot, incoming: OperatorResponse): AdminSnapshot {
+function pickRealCallsign(...candidates: Array<string | undefined>): string | undefined {
+  for (const c of candidates) {
+    const trimmed = c?.trim();
+    if (trimmed && !isUuidLike(trimmed)) return trimmed;
+  }
+  return undefined;
+}
+
+function toFiniteCoord(val: unknown): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  const n = typeof val === 'number' ? val : Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
+function upsertOperator(
+  prev: AdminSnapshot,
+  incoming: OperatorResponse,
+  knownNames: Map<string, string>
+): AdminSnapshot {
   const idx = prev.operators.findIndex((o) => o.operatorId === incoming.operatorId);
+  const resolvedCallsign = (existing?: string) =>
+    pickRealCallsign(incoming.callsign, existing, knownNames.get(incoming.operatorId));
+
+  const inLat = toFiniteCoord(incoming.latitude);
+  const inLng = toFiniteCoord(incoming.longitude);
+
   const nextOperators =
     idx >= 0
       ? prev.operators.map((o, k) =>
-          k === idx ? { ...o, ...incoming, callsign: o.callsign ?? incoming.callsign ?? incoming.operatorId } : o
+          k === idx
+            ? {
+                ...o,
+                ...incoming,
+                // Preserve last known coordinates when an OFF_DUTY frame omits lat/lng
+                latitude: inLat ?? o.latitude,
+                longitude: inLng ?? o.longitude,
+                callsign: resolvedCallsign(o.callsign)
+              }
+            : o
         )
-      : [...prev.operators, { ...incoming, callsign: incoming.callsign ?? incoming.operatorId }];
+      : [
+          ...prev.operators,
+          {
+            ...incoming,
+            latitude: inLat ?? Number.NaN,
+            longitude: inLng ?? Number.NaN,
+            callsign: resolvedCallsign()
+          }
+        ];
 
   const availableUnits = nextOperators.filter((o) => o.status === 'AVAILABLE').length;
   const busyUnits = nextOperators.filter((o) => o.status === 'BUSY').length;
@@ -168,7 +211,13 @@ export function CommandMapPage() {
     }
 
     const op = snapshot.operators.find((o) => o.operatorId === selectedIncident.operatorId);
-    if (!op) {
+    if (
+      !op ||
+      !Number.isFinite(op.latitude) ||
+      !Number.isFinite(op.longitude) ||
+      !Number.isFinite(selectedIncident.latitude) ||
+      !Number.isFinite(selectedIncident.longitude)
+    ) {
       setActiveRoad(null);
       activeRoadRef.current = null;
       return;
@@ -213,11 +262,42 @@ export function CommandMapPage() {
   useEffect(() => {
     if (!IS_MOCK_MODE && session) {
       let active = true;
+      const knownNames = new Map<string, string>();
+      let lastNameHydrateMs = 0;
+
+      const absorbNames = (pairs: Array<[string, string | undefined]>) => {
+        for (const [id, name] of pairs) {
+          const clean = pickRealCallsign(name);
+          if (clean) knownNames.set(id, clean);
+        }
+      };
+
+      const hydrateMissingNames = () => {
+        const now = Date.now();
+        if (now - lastNameHydrateMs < 3000) return;
+        lastNameHydrateMs = now;
+        fetchBackendAdminStats(24)
+          .then((raw) => {
+            if (!active) return;
+            absorbNames((raw.unitUtilization ?? []).map((u) => [u.operatorId, u.name]));
+            setSnapshot((prev) => ({
+              ...prev,
+              operators: prev.operators.map((op) => ({
+                ...op,
+                callsign: pickRealCallsign(op.callsign, knownNames.get(op.operatorId))
+              }))
+            }));
+          })
+          .catch(() => {
+            // next stats poll will retry
+          });
+      };
 
       const syncFromRest = () => {
         fetchAdminSnapshot(24)
           .then((data) => {
             if (!active) return;
+            absorbNames(data.operators.map((op) => [op.operatorId, op.callsign]));
             setSnapshot((prev) => ({
               stats: data.stats,
               incidents: data.incidents.length > 0 ? data.incidents : prev.incidents,
@@ -246,11 +326,18 @@ export function CommandMapPage() {
           if (inc.status !== 'RESOLVED') {
             setSelectedIncidentId((prev) => prev ?? inc.incidentId);
           }
+          if (inc.operatorId && !knownNames.has(inc.operatorId)) {
+            hydrateMissingNames();
+          }
         },
         onUnitLocation: (op) => {
           if (!active) return;
           setNowMs(Date.now());
-          setSnapshot((prev) => upsertOperator(prev, op));
+          if (op.callsign) absorbNames([[op.operatorId, op.callsign]]);
+          setSnapshot((prev) => upsertOperator(prev, op, knownNames));
+          if (!knownNames.has(op.operatorId)) {
+            hydrateMissingNames();
+          }
         },
         onStatusChange: (status) => {
           if (active) setWsState(status);
@@ -258,14 +345,19 @@ export function CommandMapPage() {
       });
       socket.connect();
 
-      // Refresh SQL reporting view metrics every 10s while live
+      // Refresh SQL reporting view metrics (and backfill any newly joined operator names) every 10s
       const statsTimer = window.setInterval(() => {
         fetchBackendAdminStats(24)
           .then((raw) => {
             if (!active) return;
+            absorbNames((raw.unitUtilization ?? []).map((u) => [u.operatorId, u.name]));
             setNowMs(Date.now());
             setSnapshot((prev) => ({
               ...prev,
+              operators: prev.operators.map((op) => ({
+                ...op,
+                callsign: pickRealCallsign(op.callsign, knownNames.get(op.operatorId))
+              })),
               stats: mapBackendAdminStats(raw, prev.incidents),
               syncedAt: raw.generatedAt || new Date().toISOString()
             }));
@@ -325,7 +417,9 @@ export function CommandMapPage() {
 
   const handleSelectIncident = useCallback((inc: IncidentResponse) => {
     setSelectedIncidentId(inc.incidentId);
-    mapHandleRef.current?.flyToCoord(inc.longitude, inc.latitude);
+    if (Number.isFinite(inc.longitude) && Number.isFinite(inc.latitude)) {
+      mapHandleRef.current?.flyToCoord(inc.longitude, inc.latitude);
+    }
   }, []);
 
   const handleSelectIncidentById = useCallback((incidentId: string) => {
@@ -333,7 +427,9 @@ export function CommandMapPage() {
   }, []);
 
   const handleFocusUnit = useCallback((op: OperatorResponse) => {
-    mapHandleRef.current?.flyToCoord(op.longitude, op.latitude);
+    if (Number.isFinite(op.longitude) && Number.isFinite(op.latitude)) {
+      mapHandleRef.current?.flyToCoord(op.longitude, op.latitude);
+    }
   }, []);
 
   return (
@@ -398,6 +494,24 @@ export function CommandMapPage() {
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12, flexShrink: 0, pointerEvents: 'auto' }}>
           <ThemeToggle />
           <AdminSessionPill name={session?.name ?? 'Admin'} onSignOut={signOut} />
+        </div>
+      </div>
+
+      {/* Layer 2: Floating Bottom Color Code Legend (aligned clear of Left Sheet & Zoom Pill) */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 24,
+          left: 404,
+          right: 80,
+          zIndex: 10,
+          display: 'flex',
+          justifyContent: 'center',
+          pointerEvents: 'none'
+        }}
+      >
+        <div style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+          <MapColorLegend />
         </div>
       </div>
 
