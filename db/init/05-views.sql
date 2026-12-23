@@ -56,11 +56,31 @@ FROM operator;
 -- Micro seconds were used due to int truncation by TIMESTAMPDIFF and non-existence of Milliseconds in MySQL
 
 CREATE OR REPLACE VIEW active_operators AS
-    SELECT *
-    FROM operator
-    WHERE status IN ('BUSY', 'AVAILABLE');
+SELECT
+    o.operator_id              AS operator_id,
+    u.name                     AS name,
+    o.status                   AS status,
+    o.curr_location_latitude   AS latitude,
+    o.curr_location_longitude  AS longitude,
+    i.incident_id              AS active_incident_id,
+    CAST(NULL AS DATETIME(3))  AS last_location_at
+FROM operator o
+         JOIN users u ON u.user_id = o.operator_id
+         LEFT JOIN incident i ON i.active_operator = o.operator_id
+WHERE o.status IN ('BUSY', 'AVAILABLE');
 
 CREATE OR REPLACE VIEW active_incidents AS
-    SELECT *
-    FROM incident
-    WHERE status IN ('PENDING', 'ASSIGNED', 'ARRIVED');
+SELECT
+    incident_id,
+    status,
+    severity,
+    description,
+    location_latitude   AS latitude,
+    location_longitude  AS longitude,
+    operator_id         AS assigned_operator_id,
+    reported_at,
+    assigned_at,
+    arrived_at
+FROM incident
+WHERE status IN ('PENDING', 'ASSIGNED', 'ARRIVED')
+ORDER BY reported_at ASC;
