@@ -54,3 +54,13 @@ FROM operator;
 
 -- Some Notes
 -- Micro seconds were used due to int truncation by TIMESTAMPDIFF and non-existence of Milliseconds in MySQL
+
+CREATE OR REPLACE VIEW active_operators AS
+    SELECT *
+    FROM operator
+    WHERE status IN ('BUSY', 'AVAILABLE');
+
+CREATE OR REPLACE VIEW active_incidents AS
+    SELECT *
+    FROM incident
+    WHERE status IN ('PENDING', 'ASSIGNED', 'ARRIVED');

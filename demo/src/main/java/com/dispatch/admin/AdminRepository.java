@@ -80,6 +80,7 @@ public class AdminRepository {
      */
     public List<ActiveOperator> activeOperators() {
         return jdbc.sql("""
+                        SELECT * FROM active_operators
                         """)
                 .query(ActiveOperator.class)
                 .list();
@@ -91,6 +92,7 @@ public class AdminRepository {
      */
     public List<OpenIncident> openIncidents() {
         return jdbc.sql("""
+                        SELECT * FROM active_incidents
                         """)
                 .query(OpenIncident.class)
                 .list();
