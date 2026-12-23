@@ -14,7 +14,7 @@ from pathlib import Path
 
 import aiohttp
 
-# lets us import loadtest/config.py
+# lets us import loadTests/config.py
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
 from api_client import OperatorClient
