@@ -1,7 +1,7 @@
 {
   "zoneName": "Alexandria · 2×2 km",
-  "center": [29.942, 31.2156],
-  "defaultZoom": 14.3,
+  "center": [29.98275, 31.24221],
+  "defaultZoom": 14.2,
   "minZoom": 11.5,
   "maxZoom": 18,
   "bounds": {
@@ -11,10 +11,10 @@
     "east": 30.05
   },
   "operationalBox": {
-    "south": 31.2066,
-    "west": 29.9315,
-    "north": 31.2246,
-    "east": 29.9525
+    "south": 31.23221,
+    "west": 29.97225,
+    "north": 31.25221,
+    "east": 29.99325
   },
   "routing": {
     "primaryOsrm": "https://router.project-osrm.org/route/v1/driving",

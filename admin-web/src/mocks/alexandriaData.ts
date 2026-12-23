@@ -21,16 +21,16 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Approximate Alexandria Mediterranean shoreline latitude for a given longitude */
+/** Approximate Alexandria Mediterranean shoreline latitude across San Stefano -> Sidi Bishr */
 export function alexandriaCoastLat(lng: number): number {
-  return 31.2135 + (lng - 29.926) * 0.72;
+  return 31.2462 + (lng - 29.968) * 0.68;
 }
 
-/** Clamp a coordinate onto dry Alexandria land inside the 2 km × 2 km operational zone */
+/** Clamp a coordinate onto dry Alexandria land inside the aligned loadTests 2 km × 2 km operational zone */
 export function clampToAlexandriaLand(lat: number, lng: number): { lat: number; lng: number } {
-  const clampedLng = Math.min(29.956, Math.max(29.927, lng));
-  const maxLandLat = Math.min(31.2265, alexandriaCoastLat(clampedLng) - 0.0022);
-  const clampedLat = Math.min(maxLandLat, Math.max(31.2035, lat));
+  const clampedLng = Math.min(29.99325, Math.max(29.97225, lng));
+  const maxLandLat = Math.min(31.25221, alexandriaCoastLat(clampedLng) - 0.0020);
+  const clampedLat = Math.min(maxLandLat, Math.max(31.23221, lat));
   return {
     lat: Number(clampedLat.toFixed(5)),
     lng: Number(clampedLng.toFixed(5))
@@ -38,13 +38,13 @@ export function clampToAlexandriaLand(lat: number, lng: number): { lat: number; 
 }
 
 const DISTRICTS: Array<{ name: string; lat: number; lng: number }> = [
-  { name: 'Sidi Gaber', lat: 31.2156, lng: 29.9420 },
-  { name: 'Smouha', lat: 31.2085, lng: 29.9438 },
-  { name: 'Sporting', lat: 31.2118, lng: 29.9332 },
-  { name: 'Roushdy', lat: 31.2218, lng: 29.9492 },
-  { name: 'Stanley', lat: 31.2255, lng: 29.9530 },
-  { name: 'Cleopatra', lat: 31.2144, lng: 29.9372 },
-  { name: 'Kafr Abdu', lat: 31.2178, lng: 29.9515 }
+  { name: 'Louran', lat: 31.2422, lng: 29.9828 },
+  { name: 'San Stefano', lat: 31.2448, lng: 29.9742 },
+  { name: 'Victoria', lat: 31.2478, lng: 29.9896 },
+  { name: 'Janaklis', lat: 31.2368, lng: 29.9776 },
+  { name: 'El-Saraya', lat: 31.2496, lng: 29.9852 },
+  { name: 'Sidi Bishr', lat: 31.2485, lng: 29.9922 },
+  { name: 'Bakos', lat: 31.2342, lng: 29.9864 }
 ];
 
 const STRESS_500_CHAR_DESCRIPTION =
@@ -75,78 +75,78 @@ export function buildAlexandriaSnapshot(profile: SimulationProfile, nowMs: numbe
         incidentId: 'INC-4091',
         citizenId: 'CIT-1102',
         operatorId: 'SWAT-014',
-        latitude: 31.2156,
-        longitude: 29.9420,
+        latitude: 31.2422,
+        longitude: 29.9828,
         severity: 5,
-        description: 'Multi-vehicle collision blocking Corniche eastbound near Sidi Gaber tram.',
+        description: 'Multi-vehicle collision blocking Corniche eastbound near Louran tram intersection.',
         status: 'ASSIGNED',
         reportedAt: minsAgo(5, nowMs),
         assignedAt: minsAgo(4.5, nowMs),
         arrivedAt: null,
         resolvedAt: null,
-        district: 'Sidi Gaber',
+        district: 'Louran',
         etaSeconds: 26
       },
       {
         incidentId: 'INC-4089',
         citizenId: 'CIT-1084',
         operatorId: null,
-        latitude: 31.2116,
-        longitude: 29.9348,
+        latitude: 31.2372,
+        longitude: 29.9766,
         severity: 4,
-        description: 'Electrical transformer fire outside Sporting tram depot entrance.',
+        description: 'Electrical transformer fire outside Janaklis tram depot entrance.',
         status: 'PENDING',
         reportedAt: minsAgo(5, nowMs),
         assignedAt: null,
         arrivedAt: null,
         resolvedAt: null,
-        district: 'Sporting'
+        district: 'Janaklis'
       },
       {
         incidentId: 'INC-4088',
         citizenId: 'CIT-1071',
         operatorId: 'MED-019',
-        latitude: 31.2212,
-        longitude: 29.9486,
+        latitude: 31.2478,
+        longitude: 29.9892,
         severity: 4,
-        description: 'Cardiac arrest reported at Roushdy medical complex main lobby.',
+        description: 'Cardiac arrest reported at Victoria medical complex main lobby.',
         status: 'ASSIGNED',
         reportedAt: minsAgo(3, nowMs),
         assignedAt: minsAgo(2.6, nowMs),
         arrivedAt: null,
         resolvedAt: null,
-        district: 'Roushdy',
+        district: 'Victoria',
         etaSeconds: 34
       },
       {
         incidentId: 'INC-4087',
         citizenId: 'CIT-1063',
         operatorId: 'ENG-005',
-        latitude: 31.2145,
-        longitude: 29.9368,
+        latitude: 31.2442,
+        longitude: 29.9752,
         severity: 3,
-        description: 'Water main rupture flooding El-Horreya Ave westbound lanes.',
+        description: 'Water main rupture flooding El-Horreya Ave westbound lanes near San Stefano.',
         status: 'ARRIVED',
         reportedAt: minsAgo(2, nowMs),
         assignedAt: minsAgo(1.7, nowMs),
         arrivedAt: minsAgo(0.6, nowMs),
         resolvedAt: null,
-        district: 'Cleopatra'
+        district: 'San Stefano'
       },
       {
         incidentId: 'INC-4086',
         citizenId: 'CIT-1052',
         operatorId: null,
-        latitude: 31.2094,
-        longitude: 29.9426,
+        latitude: 31.2348,
+        longitude: 29.9854,
         severity: 2,
-        description: 'Minor fender collision at Smouha Club gate, no injuries reported.',
+        description: 'Minor fender collision at Bakos roundabout, no injuries reported.',
         status: 'PENDING',
         reportedAt: minsAgo(1, nowMs),
         assignedAt: null,
         arrivedAt: null,
         resolvedAt: null,
-        district: 'Smouha'
+        district: 'Bakos'
       }
     ];
 
@@ -181,11 +181,11 @@ export function buildAlexandriaSnapshot(profile: SimulationProfile, nowMs: numbe
     // 1) SWAT-014 (assigned to INC-4091) & MED-022 (free nearby) straddling INC-4091
     // 2) MED-008 (free) positioned between simultaneous INC-4089 (S4) & INC-4086 (S2)
     const coreOperators: OperatorResponse[] = [
-      { operatorId: 'SWAT-014', callsign: 'SWAT-014', status: 'BUSY', latitude: 31.2188, longitude: 29.9382, assignedIncidentId: 'INC-4091' },
-      { operatorId: 'MED-022', callsign: 'MED-022', status: 'AVAILABLE', latitude: 31.2154, longitude: 29.9468, assignedIncidentId: null },
-      { operatorId: 'MED-008', callsign: 'MED-008', status: 'AVAILABLE', latitude: 31.2108, longitude: 29.9388, assignedIncidentId: null },
-      { operatorId: 'MED-019', callsign: 'MED-019', status: 'BUSY', latitude: 31.2206, longitude: 29.9462, assignedIncidentId: 'INC-4088' },
-      { operatorId: 'ENG-005', callsign: 'ENG-005', status: 'BUSY', latitude: 31.2145, longitude: 29.9369, assignedIncidentId: 'INC-4087' }
+      { operatorId: 'SWAT-014', callsign: 'SWAT-014', status: 'BUSY', latitude: 31.2452, longitude: 29.9788, assignedIncidentId: 'INC-4091' },
+      { operatorId: 'MED-022', callsign: 'MED-022', status: 'AVAILABLE', latitude: 31.2418, longitude: 29.9876, assignedIncidentId: null },
+      { operatorId: 'MED-008', callsign: 'MED-008', status: 'AVAILABLE', latitude: 31.2362, longitude: 29.9808, assignedIncidentId: null },
+      { operatorId: 'MED-019', callsign: 'MED-019', status: 'BUSY', latitude: 31.2468, longitude: 29.9862, assignedIncidentId: 'INC-4088' },
+      { operatorId: 'ENG-005', callsign: 'ENG-005', status: 'BUSY', latitude: 31.2442, longitude: 29.9753, assignedIncidentId: 'INC-4087' }
     ];
 
     const operators: OperatorResponse[] = [...coreOperators];
@@ -245,8 +245,8 @@ export function buildAlexandriaSnapshot(profile: SimulationProfile, nowMs: numbe
       incidentId: 'INC-99842',
       citizenId: 'CIT-88412',
       operatorId: null,
-      latitude: 31.2156,
-      longitude: 29.9420,
+      latitude: 31.2422,
+      longitude: 29.9828,
       severity: 5,
       description: STRESS_500_CHAR_DESCRIPTION,
       status: 'PENDING',
@@ -254,37 +254,37 @@ export function buildAlexandriaSnapshot(profile: SimulationProfile, nowMs: numbe
       assignedAt: null,
       arrivedAt: null,
       resolvedAt: null,
-      district: 'Sidi Gaber'
+      district: 'Louran'
     },
     {
       incidentId: 'INC-99841',
       citizenId: 'CIT-88390',
       operatorId: null,
-      latitude: 31.2248,
-      longitude: 29.9522,
+      latitude: 31.2448,
+      longitude: 29.9742,
       severity: 5,
-      description: 'Coastal storm surge flooding El-Geish Corniche tunnel near Stanley Bridge; 18 vehicles stranded.',
+      description: 'Coastal storm surge flooding El-Geish Corniche tunnel near San Stefano; 18 vehicles stranded.',
       status: 'PENDING',
       reportedAt: minsAgo(16, nowMs),
       assignedAt: null,
       arrivedAt: null,
       resolvedAt: null,
-      district: 'Stanley'
+      district: 'San Stefano'
     },
     {
       incidentId: 'INC-99840',
       citizenId: 'CIT-88354',
       operatorId: 'MED-019',
-      latitude: 31.2215,
-      longitude: 29.9488,
+      latitude: 31.2478,
+      longitude: 29.9892,
       severity: 4,
-      description: 'Cardiac arrest reported at Roushdy medical complex main lobby.',
+      description: 'Cardiac arrest reported at Victoria medical complex main lobby.',
       status: 'ASSIGNED',
       reportedAt: minsAgo(15, nowMs),
       assignedAt: minsAgo(11, nowMs),
       arrivedAt: null,
       resolvedAt: null,
-      district: 'Roushdy',
+      district: 'Victoria',
       etaSeconds: 74
     }
   ];
