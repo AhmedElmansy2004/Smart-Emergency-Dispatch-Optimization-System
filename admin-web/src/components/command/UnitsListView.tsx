@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { OperatorResponse, OperatorStatus } from '../../types/dispatch';
+import { formatIncidentCode, formatOperatorLabel } from '../../types/dispatch';
 import { FilterChip, UnitStatusDot } from '../ui/Primitives';
 
 export function UnitsListView({
@@ -74,17 +75,23 @@ export function UnitsListView({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span className="mono" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {op.callsign ?? op.operatorId}
+                    <span className="mono" title={op.operatorId} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {formatOperatorLabel(op.operatorId, [op])}
                     </span>
                     <UnitStatusDot status={op.status} />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                      {op.latitude.toFixed(4)} N, {op.longitude.toFixed(4)} E
+                      {Number.isFinite(op.latitude) && Number.isFinite(op.longitude)
+                        ? `${op.latitude.toFixed(4)} N, ${op.longitude.toFixed(4)} E`
+                        : 'Location unavailable'}
                     </span>
-                    <span className="mono" style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-text)' }}>
-                      {op.assignedIncidentId ?? 'Standby'}
+                    <span
+                      className="mono"
+                      title={op.assignedIncidentId ?? undefined}
+                      style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-text)' }}
+                    >
+                      {op.assignedIncidentId ? formatIncidentCode(op.assignedIncidentId) : 'Standby'}
                     </span>
                   </div>
                 </button>

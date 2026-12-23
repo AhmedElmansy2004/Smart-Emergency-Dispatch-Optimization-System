@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { AdminStats, IncidentResponse } from '../../types/dispatch';
-import { computeAgingPriority } from '../../types/dispatch';
+import type { AdminStats, IncidentResponse, OperatorResponse } from '../../types/dispatch';
+import { computeAgingPriority, formatIncidentCode, formatOperatorLabel } from '../../types/dispatch';
 
 /**
  * Concentric 16px Pinned Read-Only MySQL TX Footer
@@ -8,10 +8,12 @@ import { computeAgingPriority } from '../../types/dispatch';
  */
 export function PinnedTxFooter({
   incident,
+  operators,
   stats,
   nowMs
 }: {
   incident: IncidentResponse | null;
+  operators: OperatorResponse[];
   stats: AdminStats;
   nowMs: number;
 }) {
@@ -51,27 +53,34 @@ export function PinnedTxFooter({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
-          {incident.incidentId} · {incident.district ?? 'Alexandria'}
+        <span title={incident.incidentId} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+          {formatIncidentCode(incident.incidentId)} · {incident.district ?? 'Alexandria'}
         </span>
         <span
           className="mono"
+          title={incident.operatorId ?? undefined}
           style={{
             fontSize: 11,
             fontWeight: 600,
             color: isPending ? 'var(--sev-5-fg)' : 'var(--accent-text)',
-            flexShrink: 0
+            flexShrink: 0,
+            maxWidth: 165,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap'
           }}
         >
           {isPending
             ? `${stats.availableUnits} free ${stats.availableUnits === 1 ? 'unit' : 'units'}`
-            : `${incident.operatorId} · ${incident.etaSeconds ?? 26}s`}
+            : `${formatOperatorLabel(incident.operatorId, operators)} · ${incident.etaSeconds ?? 26}s`}
         </span>
       </div>
 
       <span className="mono" style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
-        {incident.latitude.toFixed(4)} N, {incident.longitude.toFixed(4)} E · Aging +{aging.agingBonus.toFixed(2)} · PRI{' '}
-        {aging.priority.toFixed(2)}
+        {Number.isFinite(incident.latitude) && Number.isFinite(incident.longitude)
+          ? `${incident.latitude.toFixed(4)} N, ${incident.longitude.toFixed(4)} E`
+          : 'Location unavailable'}{' '}
+        · Aging +{aging.agingBonus.toFixed(2)} · PRI {aging.priority.toFixed(2)}
       </span>
 
       {isLongDesc && expanded && (

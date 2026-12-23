@@ -99,6 +99,7 @@ export function LeftCommandSheet({
       {activeTab === 'queue' && (
         <IncidentQueue
           incidents={incidents}
+          operators={operators}
           filter={queueFilter}
           onFilterChange={onQueueFilterChange}
           selectedIncidentId={selectedIncident?.incidentId ?? null}
@@ -122,7 +123,7 @@ export function LeftCommandSheet({
       )}
 
       {/* Pinned 16px concentric MySQL TX read-only footer */}
-      <PinnedTxFooter incident={selectedIncident} stats={stats} nowMs={nowMs} />
+      <PinnedTxFooter incident={selectedIncident} operators={operators} stats={stats} nowMs={nowMs} />
     </aside>
   );
 }

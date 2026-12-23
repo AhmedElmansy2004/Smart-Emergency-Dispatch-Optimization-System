@@ -1,13 +1,14 @@
 import { useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { IncidentResponse } from '../../types/dispatch';
-import { computeAgingPriority, formatWaitClock } from '../../types/dispatch';
+import type { IncidentResponse, OperatorResponse } from '../../types/dispatch';
+import { computeAgingPriority, formatIncidentCode, formatOperatorLabel, formatWaitClock, isUuidLike } from '../../types/dispatch';
 import { FilterChip, IncidentStatusDot, SeverityBadge } from '../ui/Primitives';
 
 export type QueueFilter = 'all' | 'high' | 'pending';
 
 interface IncidentQueueProps {
   incidents: IncidentResponse[];
+  operators: OperatorResponse[];
   filter: QueueFilter;
   onFilterChange: (next: QueueFilter) => void;
   selectedIncidentId: string | null;
@@ -17,6 +18,7 @@ interface IncidentQueueProps {
 
 export function IncidentQueue({
   incidents,
+  operators,
   filter,
   onFilterChange,
   selectedIncidentId,
@@ -24,6 +26,17 @@ export function IncidentQueue({
   nowMs
 }: IncidentQueueProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const operatorNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const op of operators) {
+      const name = op.callsign?.trim();
+      if (name && !isUuidLike(name)) {
+        map.set(op.operatorId, name);
+      }
+    }
+    return map;
+  }, [operators]);
 
   const counts = useMemo(() => {
     let high = 0;
@@ -158,11 +171,12 @@ export function IncidentQueue({
 
                   {/* Bottom row: ID + Wait clock | Assigned unit or Queued */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <span className="mono" style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
-                      {item.incidentId} · Wait {formatWaitClock(aging.waitSeconds)}
+                    <span className="mono" title={item.incidentId} style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
+                      {formatIncidentCode(item.incidentId)} · Wait {formatWaitClock(aging.waitSeconds)}
                     </span>
                     <span
                       className="mono"
+                      title={item.operatorId ?? undefined}
                       style={{
                         fontSize: 10,
                         fontWeight: 600,
@@ -172,10 +186,16 @@ export function IncidentQueue({
                             : 'var(--text-muted)'
                           : isSelected
                             ? 'var(--accent-text)'
-                            : 'var(--text-secondary)'
+                            : 'var(--text-secondary)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        maxWidth: 140
                       }}
                     >
-                      {item.operatorId ?? 'Queued'}
+                      {item.operatorId
+                        ? (operatorNameMap.get(item.operatorId) ?? formatOperatorLabel(item.operatorId))
+                        : 'Queued'}
                     </span>
                   </div>
                 </button>

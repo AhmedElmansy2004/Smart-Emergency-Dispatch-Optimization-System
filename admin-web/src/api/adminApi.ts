@@ -1,11 +1,12 @@
-import type {
-  AdminSnapshot,
-  AdminStats,
-  BackendAdminStatsResponse,
-  BackendLiveMapSnapshot,
-  IncidentResponse,
-  OperatorResponse,
-  SeverityLevel
+import {
+  normalizeUtcIso,
+  type AdminSnapshot,
+  type AdminStats,
+  type BackendAdminStatsResponse,
+  type BackendLiveMapSnapshot,
+  type IncidentResponse,
+  type OperatorResponse,
+  type SeverityLevel
 } from '../types/dispatch';
 import { ApiError, apiRequest } from './httpClient';
 
@@ -102,6 +103,12 @@ function clampSeverity(val: number): SeverityLevel {
   return val as SeverityLevel;
 }
 
+function toFiniteCoord(val: unknown): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  const n = typeof val === 'number' ? val : Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
 export async function fetchAdminSnapshot(hours = 24): Promise<AdminSnapshot> {
   const [rawStats, liveMap] = await Promise.all([
     fetchBackendAdminStats(hours),
@@ -112,29 +119,27 @@ export async function fetchAdminSnapshot(hours = 24): Promise<AdminSnapshot> {
     incidentId: inc.incidentId,
     citizenId: '',
     operatorId: inc.assignedOperatorId,
-    latitude: inc.latitude,
-    longitude: inc.longitude,
+    latitude: toFiniteCoord(inc.latitude) ?? Number.NaN,
+    longitude: toFiniteCoord(inc.longitude) ?? Number.NaN,
     severity: clampSeverity(inc.severity),
     description: inc.description ?? '',
     status: inc.status,
-    reportedAt: inc.reportedAt,
-    assignedAt: inc.assignedAt,
-    arrivedAt: inc.arrivedAt,
+    reportedAt: normalizeUtcIso(inc.reportedAt),
+    assignedAt: inc.assignedAt ? normalizeUtcIso(inc.assignedAt) : null,
+    arrivedAt: inc.arrivedAt ? normalizeUtcIso(inc.arrivedAt) : null,
     resolvedAt: null
   }));
 
   // Enrich operator callsigns with names from LiveMapSnapshot or SQL view v_unit_utilization
   const nameByOpId = new Map((rawStats.unitUtilization ?? []).map((u) => [u.operatorId, u.name]));
-  const operators: OperatorResponse[] = (liveMap?.activeOperators ?? [])
-    .filter((op) => typeof op.latitude === 'number' && typeof op.longitude === 'number')
-    .map((op) => ({
-      operatorId: op.operatorId,
-      status: op.status,
-      latitude: op.latitude as number,
-      longitude: op.longitude as number,
-      callsign: op.name || nameByOpId.get(op.operatorId) || op.operatorId,
-      assignedIncidentId: op.activeIncidentId
-    }));
+  const operators: OperatorResponse[] = (liveMap?.activeOperators ?? []).map((op) => ({
+    operatorId: op.operatorId,
+    status: op.status,
+    latitude: toFiniteCoord(op.latitude) ?? Number.NaN,
+    longitude: toFiniteCoord(op.longitude) ?? Number.NaN,
+    callsign: op.name || nameByOpId.get(op.operatorId) || undefined,
+    assignedIncidentId: op.activeIncidentId
+  }));
 
   return {
     stats: mapBackendAdminStats(rawStats, incidents),

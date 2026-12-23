@@ -156,13 +156,25 @@ export interface AdminSnapshot {
   syncedAt: string;
 }
 
+/**
+ * Normalizes backend UTC timestamps: MySQL DATETIME values serialized as Java LocalDateTime
+ * (e.g. "2026-12-23T21:55:00" from GET /api/admin/live) omit a timezone suffix; append "Z"
+ * so browsers parse them as UTC rather than local time.
+ */
+export function normalizeUtcIso(iso: string): string {
+  const trimmed = iso.trim();
+  if (!trimmed) return trimmed;
+  return /[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed) ? trimmed : `${trimmed}Z`;
+}
+
 /** Exact MySQL aging priority: severity weight + waiting_min * 0.5 */
 export function computeAgingPriority(
   severity: SeverityLevel,
   reportedAtIso: string,
   nowMs: number = Date.now()
 ): { priority: number; waitMinutes: number; waitSeconds: number; agingBonus: number } {
-  const elapsedSec = Math.max(0, Math.floor((nowMs - new Date(reportedAtIso).getTime()) / 1000));
+  const parsedMs = new Date(normalizeUtcIso(reportedAtIso)).getTime();
+  const elapsedSec = Number.isFinite(parsedMs) ? Math.max(0, Math.floor((nowMs - parsedMs) / 1000)) : 0;
   const waitMinutes = elapsedSec / 60;
   const agingBonus = Number((waitMinutes * 0.5).toFixed(2));
   const priority = Number((severity + agingBonus).toFixed(2));
@@ -194,4 +206,41 @@ export function formatWaitClock(totalSec: number): string {
 export function formatClockTime(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleTimeString('en-GB', { hour12: false });
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuidLike(value: string | null | undefined): boolean {
+  return Boolean(value && UUID_REGEX.test(value.trim()));
+}
+
+/**
+ * Short, readable incident code matching mobile/src/lib/format.ts:
+ * - Preserves already-formatted short codes like "INC-4091".
+ * - Formats UUIDs like "9a1e4c2b-..." into "INC-9A1E".
+ */
+export function formatIncidentCode(incidentId: string): string {
+  if (/^INC-[0-9A-Z]+$/i.test(incidentId)) return incidentId.toUpperCase();
+  return `INC-${incidentId.replace(/[^0-9a-z]/gi, '').slice(0, 4).toUpperCase()}`;
+}
+
+/**
+ * Resolves a human-readable operator label:
+ * - Prefers the operator's real name / callsign when available (and not a raw UUID).
+ * - Falls back to "OP-XXXX" for raw UUIDs instead of displaying 36-character IDs.
+ */
+export function formatOperatorLabel(
+  operatorId: string | null | undefined,
+  operators?: ReadonlyArray<Pick<OperatorResponse, 'operatorId' | 'callsign'>>
+): string {
+  if (!operatorId) return 'Queued';
+  const match = operators?.find((o) => o.operatorId === operatorId);
+  const candidate = match?.callsign?.trim();
+  if (candidate && !isUuidLike(candidate)) {
+    return candidate;
+  }
+  if (!isUuidLike(operatorId)) {
+    return operatorId;
+  }
+  return `OP-${operatorId.replace(/[^0-9a-z]/gi, '').slice(0, 4).toUpperCase()}`;
 }
