@@ -111,6 +111,11 @@ CREATE TABLE dispatch_config (
 
 INSERT INTO dispatch_config VALUES ('AGING_RATE_PER_MIN', 0.5000);
 
+-- admin accounts
+INSERT INTO users (user_id, name, email, password, role) VALUES
+('u-admin-1', 'Sara Admin', 'sara.admin@crovia.test', '$2a$10$0/mb9d2wnAvZpkWoHgqW3.gjI./aW6yuTVJT6i/DNKV4QNE59COGq', 'ADMIN'),
+('u-admin-2', 'Mazen Admin', 'mazen.admin@crovia.test', '$2a$10$0/mb9d2wnAvZpkWoHgqW3.gjI./aW6yuTVJT6i/DNKV4QNE59COGq', 'ADMIN');
+
 CREATE INDEX idx_operator_status ON operator (status);
 
 CREATE INDEX idx_incident_status ON incident (status, reported_at);
