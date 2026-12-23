@@ -14,8 +14,13 @@ export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localh
 export const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws';
 export const IS_MOCK_MODE = (import.meta.env.VITE_DATA_MODE || 'mock').toLowerCase() !== 'live';
 
-let authTokenProvider: () => string | null = () => null;
+let currentAuthToken: string | null = null;
+let authTokenProvider: () => string | null = () => currentAuthToken;
 let onUnauthorizedHandler: () => void = () => {};
+
+export function setAuthToken(token: string | null): void {
+  currentAuthToken = token;
+}
 
 export function configureHttpClient(opts: {
   getToken: () => string | null;
@@ -30,7 +35,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json');
   }
-  const token = authTokenProvider();
+  const token = currentAuthToken ?? authTokenProvider();
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
@@ -40,7 +45,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     headers
   });
 
-  if (res.status === 401) {
+  if (res.status === 401 && token) {
     onUnauthorizedHandler();
   }
 
