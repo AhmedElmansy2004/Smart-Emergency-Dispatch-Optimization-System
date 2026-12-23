@@ -78,9 +78,10 @@ class OperatorClient:
             return await resp.json()
 
     # POST /api/incidents/{id}/resolve
+    # send an empty json body, or the server answers 415
     async def resolve(self, incident_id):
         async with self.session.post(f"{self.base_url}/api/incidents/{incident_id}/resolve",
-                                     headers=self._headers()) as resp:
+                                     json={}, headers=self._headers()) as resp:
             resp.raise_for_status()
             return await resp.json()
 
