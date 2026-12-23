@@ -1,2 +1,3 @@
 aiohttp>=3.9
 osmnx>=2.0
+requests

@@ -104,16 +104,20 @@ class FakeOperator:
                 if event.get("event") == "incident_assigned":
                     self.go_to(event["data"])
 
-            # the connection dropped: connect again
-            await asyncio.sleep(1)
-            try:
-                self.ws = await timed("websocket", self.client.connect_websocket())
-                # we may have missed an incident while we were not connected
-                incident = await timed("get_assignment", self.client.get_assignment())
-                if incident:
-                    self.go_to(incident)
-            except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-                self.error("reconnect", e)
+            # the connection dropped: keep trying until we reconnect and ask what we missed
+            while True:
+                await asyncio.sleep(1)
+                try:
+                    # close the old connection before opening a new one
+                    await self.ws.close()
+                    self.ws = await timed("websocket", self.client.connect_websocket())
+                    # we may have missed an incident while we were not connected
+                    incident = await timed("get_assignment", self.client.get_assignment())
+                    if incident:
+                        self.go_to(incident)
+                    break
+                except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+                    self.error("reconnect", e)
 
     # every 2-3 s: move along the route and send the location
     async def drive(self):
@@ -143,7 +147,12 @@ class FakeOperator:
         incident = self.incident
         try:
             if incident["status"] == "ASSIGNED":
-                await timed("arrive", self.client.arrive(incident["incidentId"]))
+                try:
+                    await timed("arrive", self.client.arrive(incident["incidentId"]))
+                except aiohttp.ClientResponseError as e:
+                    # 409 means we already arrived (the first try worked but its answer was late)
+                    if e.status != 409:
+                        raise
                 incident["status"] = "ARRIVED"
 
             # time on scene
