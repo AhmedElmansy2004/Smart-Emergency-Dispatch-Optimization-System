@@ -1,6 +1,5 @@
 package com.dispatch.operator;
 
-import com.dispatch.incident.Incident;
 import com.dispatch.incident.dto.IncidentResponse;
 import com.dispatch.operator.dto.DutyRequest;
 import com.dispatch.operator.dto.LocationRequest;

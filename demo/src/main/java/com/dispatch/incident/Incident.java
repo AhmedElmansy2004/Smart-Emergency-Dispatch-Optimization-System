@@ -1,7 +1,6 @@
 package com.dispatch.incident;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
 
 public record Incident(
