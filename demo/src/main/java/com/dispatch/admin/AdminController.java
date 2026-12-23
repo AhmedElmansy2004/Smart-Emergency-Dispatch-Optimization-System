@@ -1,6 +1,8 @@
 package com.dispatch.admin;
 
 import com.dispatch.admin.dto.AdminStats;
+import com.dispatch.admin.dto.LiveMapSnapshot;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,16 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Admin", description = "Dispatch statistics (admin)")
 public class AdminController {
     private final AdminService adminService;
+
+    /**
+     * Returns a point-in-time snapshot of all on-duty operators and unresolved incidents.
+     * Workflow role: hydrates the admin live map on initial load/reconnect before WebSocket deltas take over.
+     */
+    @Operation(summary = "Snapshot of all active (on-duty) operators and unresolved incidents for the admin map")
+    @GetMapping("/live")
+    public ResponseEntity<LiveMapSnapshot> live() {
+        return ResponseEntity.ok(adminService.liveMap());
+    }
 
     /**
      * Returns aggregated dispatch KPIs, fleet status, hourly incident counts, unit utilization,

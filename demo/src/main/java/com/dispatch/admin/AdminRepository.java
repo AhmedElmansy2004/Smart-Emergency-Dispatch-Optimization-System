@@ -4,6 +4,9 @@ import com.dispatch.admin.dto.AdminStats.FleetStatus;
 import com.dispatch.admin.dto.AdminStats.HourlyCount;
 import com.dispatch.admin.dto.AdminStats.ResponseTimes;
 import com.dispatch.admin.dto.AdminStats.UnitUtilization;
+import com.dispatch.admin.dto.LiveMapSnapshot.ActiveOperator;
+import com.dispatch.admin.dto.LiveMapSnapshot.OpenIncident;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -70,4 +73,27 @@ public class AdminRepository {
                 .query(FleetStatus.class)
                 .single();
     }
+
+        /**
+     * Queries {@code v_active_operators} for all on-duty units (available, moving, staying, or assigned).
+     * Workflow role: seeds the admin map with current unit positions and active mission links.
+     */
+    public List<ActiveOperator> activeOperators() {
+        return jdbc.sql("""
+                        """)
+                .query(ActiveOperator.class)
+                .list();
+    }
+
+    /**
+     * Queries {@code v_open_incidents} for all incidents that have not yet been resolved.
+     * Workflow role: seeds the admin map with active markers, oldest first.
+     */
+    public List<OpenIncident> openIncidents() {
+        return jdbc.sql("""
+                        """)
+                .query(OpenIncident.class)
+                .list();
+    }
+
 }

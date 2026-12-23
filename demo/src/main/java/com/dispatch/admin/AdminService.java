@@ -1,6 +1,7 @@
 package com.dispatch.admin;
 
 import com.dispatch.admin.dto.AdminStats;
+import com.dispatch.admin.dto.LiveMapSnapshot;
 import com.dispatch.realtime.SessionRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,18 @@ public class AdminService {
                 new AdminStats.LiveConnections(
                         sessionRegistry.totalCount(), sessionRegistry.operatorCount(),
                         sessionRegistry.citizenCount(), sessionRegistry.adminCount())
+        );
+    }
+
+    /**
+     * Returns a point-in-time snapshot of all on-duty operators and unresolved incidents.
+     * Workflow role: hydrates the admin live map on initial load/reconnect before WebSocket deltas take over.
+     */
+    public LiveMapSnapshot liveMap() {
+        return new LiveMapSnapshot(
+                Instant.now(),
+                adminRepository.activeOperators(),
+                adminRepository.openIncidents()
         );
     }
 }
