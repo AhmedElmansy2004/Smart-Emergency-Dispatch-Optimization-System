@@ -13,6 +13,14 @@ import {
   loadAlexandriaMapStyle
 } from './mapStyles';
 
+// Enable right-to-left bidirectional Arabic shaping & connected glyphs on Alexandria street/district labels
+const RTL_TEXT_PLUGIN_URL = 'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js';
+if (maplibregl.getRTLTextPluginStatus() === 'unavailable') {
+  void maplibregl.setRTLTextPlugin(RTL_TEXT_PLUGIN_URL, false).catch(() => {
+    // non-fatal if offline; map still renders
+  });
+}
+
 export interface AlexandriaMapHandle {
   zoomIn: () => void;
   zoomOut: () => void;
