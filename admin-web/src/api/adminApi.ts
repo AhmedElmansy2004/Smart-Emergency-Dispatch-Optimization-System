@@ -2,8 +2,10 @@ import type {
   AdminSnapshot,
   AdminStats,
   BackendAdminStatsResponse,
+  BackendLiveMapSnapshot,
   IncidentResponse,
-  OperatorResponse
+  OperatorResponse,
+  SeverityLevel
 } from '../types/dispatch';
 import { ApiError, apiRequest } from './httpClient';
 
@@ -82,48 +84,62 @@ export async function fetchAdminStats(hours = 24, incidents: IncidentResponse[] 
   return mapBackendAdminStats(raw, incidents);
 }
 
-/** Optional initial-load endpoint — returns [] gracefully if not yet exposed on AdminController (404). */
-export async function fetchAdminIncidents(): Promise<IncidentResponse[]> {
+/** Hydrates all on-duty operators and unresolved incidents from GET /api/admin/live. */
+export async function fetchBackendLiveMap(): Promise<BackendLiveMapSnapshot | null> {
   try {
-    return await apiRequest<IncidentResponse[]>('/api/admin/incidents');
+    return await apiRequest<BackendLiveMapSnapshot>('/api/admin/live');
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 405)) {
-      return [];
+      return null;
     }
     throw err;
   }
 }
 
-/** Optional initial-load endpoint — returns [] gracefully if not yet exposed on AdminController (404). */
-export async function fetchAdminOperators(): Promise<OperatorResponse[]> {
-  try {
-    return await apiRequest<OperatorResponse[]>('/api/admin/operators');
-  } catch (err) {
-    if (err instanceof ApiError && (err.status === 404 || err.status === 405)) {
-      return [];
-    }
-    throw err;
-  }
+function clampSeverity(val: number): SeverityLevel {
+  if (val <= 1) return 1;
+  if (val >= 5) return 5;
+  return val as SeverityLevel;
 }
 
 export async function fetchAdminSnapshot(hours = 24): Promise<AdminSnapshot> {
-  const [rawStats, incidents, operators] = await Promise.all([
+  const [rawStats, liveMap] = await Promise.all([
     fetchBackendAdminStats(hours),
-    fetchAdminIncidents(),
-    fetchAdminOperators()
+    fetchBackendLiveMap()
   ]);
 
-  // Enrich operator callsigns with names from SQL view v_unit_utilization when present
-  const nameByOpId = new Map((rawStats.unitUtilization ?? []).map((u) => [u.operatorId, u.name]));
-  const enrichedOperators = operators.map((op) => ({
-    ...op,
-    callsign: op.callsign ?? nameByOpId.get(op.operatorId) ?? op.operatorId
+  const incidents: IncidentResponse[] = (liveMap?.openIncidents ?? []).map((inc) => ({
+    incidentId: inc.incidentId,
+    citizenId: '',
+    operatorId: inc.assignedOperatorId,
+    latitude: inc.latitude,
+    longitude: inc.longitude,
+    severity: clampSeverity(inc.severity),
+    description: inc.description ?? '',
+    status: inc.status,
+    reportedAt: inc.reportedAt,
+    assignedAt: inc.assignedAt,
+    arrivedAt: inc.arrivedAt,
+    resolvedAt: null
   }));
+
+  // Enrich operator callsigns with names from LiveMapSnapshot or SQL view v_unit_utilization
+  const nameByOpId = new Map((rawStats.unitUtilization ?? []).map((u) => [u.operatorId, u.name]));
+  const operators: OperatorResponse[] = (liveMap?.activeOperators ?? [])
+    .filter((op) => typeof op.latitude === 'number' && typeof op.longitude === 'number')
+    .map((op) => ({
+      operatorId: op.operatorId,
+      status: op.status,
+      latitude: op.latitude as number,
+      longitude: op.longitude as number,
+      callsign: op.name || nameByOpId.get(op.operatorId) || op.operatorId,
+      assignedIncidentId: op.activeIncidentId
+    }));
 
   return {
     stats: mapBackendAdminStats(rawStats, incidents),
     incidents,
-    operators: enrichedOperators,
-    syncedAt: rawStats.generatedAt || new Date().toISOString()
+    operators,
+    syncedAt: liveMap?.generatedAt || rawStats.generatedAt || new Date().toISOString()
   };
 }

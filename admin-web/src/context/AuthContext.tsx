@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loginAdmin } from '../api/authApi';
-import { configureHttpClient } from '../api/httpClient';
+import { configureHttpClient, setAuthToken } from '../api/httpClient';
 import type { AdminSession, LoginRequest } from '../types/auth';
 
 interface AuthContextValue {
@@ -17,7 +17,11 @@ function readInitialSession(): AdminSession | null {
     const raw = window.sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AdminSession;
-    if (parsed.token && parsed.role === 'ADMIN') return parsed;
+    if (parsed.token && parsed.role === 'ADMIN') {
+      // Seed httpClient synchronously before any child effects run on initial render
+      setAuthToken(parsed.token);
+      return parsed;
+    }
   } catch {
     // ignore corrupt session
   }
@@ -28,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AdminSession | null>(readInitialSession);
 
   const signOut = useCallback(() => {
+    setAuthToken(null);
     setSession(null);
     try {
       window.sessionStorage.removeItem(SESSION_KEY);
@@ -35,6 +40,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // ignore
     }
   }, []);
+
+  // Keep token synchronized even before child mount effects fire
+  setAuthToken(session?.token ?? null);
 
   useEffect(() => {
     configureHttpClient({
@@ -52,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: req.email.trim(),
       role: 'ADMIN'
     };
+    // Update httpClient token synchronously BEFORE setSession mounts CommandMapPage
+    setAuthToken(next.token);
     setSession(next);
     try {
       window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));

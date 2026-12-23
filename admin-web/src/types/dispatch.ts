@@ -74,6 +74,32 @@ export interface BackendAdminStatsResponse {
   } | null;
 }
 
+/** Exact DTO returned by backend GET /api/admin/live (LiveMapSnapshot.java) */
+export interface BackendLiveMapSnapshot {
+  generatedAt: string;
+  activeOperators: Array<{
+    operatorId: string;
+    name: string;
+    status: OperatorStatus;
+    latitude: number | null;
+    longitude: number | null;
+    activeIncidentId: string | null;
+    lastLocationAt: string | null;
+  }>;
+  openIncidents: Array<{
+    incidentId: string;
+    status: IncidentStatus;
+    severity: number;
+    description: string;
+    latitude: number;
+    longitude: number;
+    assignedOperatorId: string | null;
+    reportedAt: string;
+    assignedAt: string | null;
+    arrivedAt: string | null;
+  }>;
+}
+
 /** Normalized KPI view model consumed by the Admin Web UI */
 export interface AdminStats {
   avgResponseSec: number;
