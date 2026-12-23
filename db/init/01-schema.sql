@@ -29,7 +29,7 @@ CREATE TABLE operator (
     ) NOT NULL,
     curr_location_longitude DECIMAL(9, 6),
     curr_location_latitude DECIMAL(9, 6),
-    FOREIGN KEY (operator_id) REFERENCES users (user_id), -- ADDED COMMA HERE
+    FOREIGN KEY (operator_id) REFERENCES users (user_id),
     CONSTRAINT chk_on_duty_has_location CHECK (
         status = 'OFF_DUTY'
         OR (
@@ -110,6 +110,11 @@ CREATE TABLE dispatch_config (
 );
 
 INSERT INTO dispatch_config VALUES ('AGING_RATE_PER_MIN', 0.5000);
+
+-- admin accounts
+INSERT INTO users (user_id, name, email, password, role) VALUES
+('u-admin-1', 'Sara Admin', 'sara.admin@crovia.test', '$2a$10$0/mb9d2wnAvZpkWoHgqW3.gjI./aW6yuTVJT6i/DNKV4QNE59COGq', 'ADMIN'),
+('u-admin-2', 'Mazen Admin', 'mazen.admin@crovia.test', '$2a$10$0/mb9d2wnAvZpkWoHgqW3.gjI./aW6yuTVJT6i/DNKV4QNE59COGq', 'ADMIN');
 
 CREATE INDEX idx_operator_status ON operator (status);
 
