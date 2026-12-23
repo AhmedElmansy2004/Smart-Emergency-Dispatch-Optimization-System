@@ -29,7 +29,7 @@ CREATE TABLE operator (
     ) NOT NULL,
     curr_location_longitude DECIMAL(9, 6),
     curr_location_latitude DECIMAL(9, 6),
-    FOREIGN KEY (operator_id) REFERENCES users (user_id), -- ADDED COMMA HERE
+    FOREIGN KEY (operator_id) REFERENCES users (user_id),
     CONSTRAINT chk_on_duty_has_location CHECK (
         status = 'OFF_DUTY'
         OR (
