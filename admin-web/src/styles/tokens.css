@@ -1,0 +1,227 @@
+/* Concept 1 — Apple Maps Floating Liquid Glass Design Tokens
+ * Grounded 1:1 in docs/DESIGN.md & Penpot 01 — Design System (WCAG AA >= 4.86:1 in Light & Dark)
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces & Liquid Glass */
+  --bg-canvas: #F2F2F7;
+  --bg-surface: #FFFFFF;
+  --bg-glass: rgba(255, 255, 255, 0.90);
+  --bg-glass-strong: rgba(255, 255, 255, 0.94);
+  --bg-elevated: #FFFFFF;
+  --bg-segment: #EFEFF4;
+  --bg-input: #F7F7FA;
+  --bg-hover: #E8E8ED;
+  --bg-active: #E8F2FF;
+
+  /* Borders & Hairlines */
+  --border-default: #E5E5EA;
+  --border-strong: #D1D1D6;
+
+  /* Typography Ink */
+  --text-primary: #1C1C1E;
+  --text-secondary: #525257;
+  --text-muted: #636368;
+  --text-inverse: #FFFFFF;
+  --accent-text: #0062CE;
+
+  /* Actions */
+  --action-primary-bg: #1C1C1E;
+  --action-primary-hover: #3A3A3C;
+  --action-primary-fg: #FFFFFF;
+  --action-secondary-bg: #FFFFFF;
+  --action-secondary-fg: #1C1C1E;
+  --route-active: #0071EC;
+
+  /* Apple Maps Cartography (Light) */
+  --map-water: #CFE4F5;
+  --map-land: #F3F2EC;
+  --map-road: #FFFFFF;
+  --map-arterial: #F9E2A8;
+  --map-park: #D6EED8;
+
+  /* Severity 1..5 */
+  --sev-5-bg: #FDECEC;
+  --sev-5-fg: #A81B1B;
+  --sev-5-solid: #C62828;
+
+  --sev-4-bg: #FFF2E8;
+  --sev-4-fg: #9A3408;
+  --sev-4-solid: #B8420A;
+
+  --sev-3-bg: #FEF6DC;
+  --sev-3-fg: #805300;
+  --sev-3-solid: #B45309;
+
+  --sev-2-bg: #E8F2FF;
+  --sev-2-fg: #0058B8;
+  --sev-2-solid: #0071EC;
+
+  --sev-1-bg: #EFEFF4;
+  --sev-1-fg: #525257;
+  --sev-1-solid: #636368;
+
+  /* Incident Statuses */
+  --status-pending-bg: #FDECEC;
+  --status-pending-fg: #A81B1B;
+  --status-pending-solid: #C62828;
+
+  --status-assigned-bg: #E8F2FF;
+  --status-assigned-fg: #0058B8;
+  --status-assigned-solid: #0071EC;
+
+  --status-arrived-bg: #E6F7F5;
+  --status-arrived-fg: #115E59;
+  --status-arrived-solid: #0F766E;
+
+  --status-resolved-bg: #E8F7EE;
+  --status-resolved-fg: #136B39;
+  --status-resolved-solid: #1A8F4E;
+
+  /* Operator Unit Statuses */
+  --unit-available-bg: #E8F7EE;
+  --unit-available-fg: #136B39;
+  --unit-available-solid: #1A8F4E;
+
+  --unit-busy-bg: #E8F2FF;
+  --unit-busy-fg: #0058B8;
+  --unit-busy-solid: #0071EC;
+
+  --unit-offduty-bg: #EFEFF4;
+  --unit-offduty-fg: #525257;
+  --unit-offduty-solid: #636368;
+
+  /* Alert / Outage */
+  --alert-error-bg: #FDECEC;
+  --alert-error-glass: rgba(253, 236, 236, 0.94);
+  --alert-error-fg: #A81B1B;
+  --alert-error-border: #C62828;
+
+  /* Single-Declaration Soft Ambient Shadows (NO 1px border under drop shadow) */
+  --shadow-glass: 0 10px 28px rgba(28, 28, 30, 0.09);
+  --shadow-pill: 0 4px 16px rgba(28, 28, 30, 0.08);
+  --shadow-card: 0 2px 10px rgba(28, 28, 30, 0.06);
+  --shadow-pin: 0 3px 8px rgba(28, 28, 30, 0.22);
+
+  /* Concentric Radii */
+  --radius-segment-item: 9px;
+  --radius-segment: 12px;
+  --radius-control: 12px;
+  --radius-row: 14px;
+  --radius-card: 16px;
+  --radius-sheet: 22px;
+  --radius-pill: 9999px;
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Typography */
+  --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-data: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion */
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Neutral Obsidian Night (zero navy-blue AI tint) */
+  --bg-canvas: #111214;
+  --bg-surface: #1C1C1E;
+  --bg-glass: rgba(28, 28, 30, 0.88);
+  --bg-glass-strong: rgba(28, 28, 30, 0.93);
+  --bg-elevated: #2C2C2E;
+  --bg-segment: #252528;
+  --bg-input: #161618;
+  --bg-hover: #323236;
+  --bg-active: #1D2B3D;
+
+  --border-default: #2C2C2E;
+  --border-strong: #3A3A3C;
+
+  --text-primary: #F5F5F7;
+  --text-secondary: #AEAEB2;
+  --text-muted: #98989F;
+  --text-inverse: #111214;
+  --accent-text: #75B8FF;
+
+  --action-primary-bg: #F5F5F7;
+  --action-primary-hover: #FFFFFF;
+  --action-primary-fg: #111214;
+  --action-secondary-bg: #2C2C2E;
+  --action-secondary-fg: #F5F5F7;
+  --route-active: #3F9EFF;
+
+  --map-water: #13161B;
+  --map-land: #1A1D22;
+  --map-road: #272B33;
+  --map-arterial: #3D3524;
+  --map-park: #172B20;
+
+  --sev-5-bg: #3B1A1C;
+  --sev-5-fg: #FF8585;
+  --sev-5-solid: #D4312C;
+
+  --sev-4-bg: #382014;
+  --sev-4-fg: #FF9F66;
+  --sev-4-solid: #C2410C;
+
+  --sev-3-bg: #332912;
+  --sev-3-fg: #F5C451;
+  --sev-3-solid: #F0B429;
+
+  --sev-2-bg: #1D2B3D;
+  --sev-2-fg: #75B8FF;
+  --sev-2-solid: #3F9EFF;
+
+  --sev-1-bg: #252528;
+  --sev-1-fg: #AEAEB2;
+  --sev-1-solid: #98989F;
+
+  --status-pending-bg: #3B1A1C;
+  --status-pending-fg: #FF8585;
+  --status-pending-solid: #D4312C;
+
+  --status-assigned-bg: #1D2B3D;
+  --status-assigned-fg: #75B8FF;
+  --status-assigned-solid: #3F9EFF;
+
+  --status-arrived-bg: #112D2B;
+  --status-arrived-fg: #5EEAD4;
+  --status-arrived-solid: #2DD4BF;
+
+  --status-resolved-bg: #142E1F;
+  --status-resolved-fg: #5CE091;
+  --status-resolved-solid: #34D374;
+
+  --unit-available-bg: #142E1F;
+  --unit-available-fg: #5CE091;
+  --unit-available-solid: #34D374;
+
+  --unit-busy-bg: #1D2B3D;
+  --unit-busy-fg: #75B8FF;
+  --unit-busy-solid: #3F9EFF;
+
+  --unit-offduty-bg: #252528;
+  --unit-offduty-fg: #AEAEB2;
+  --unit-offduty-solid: #98989F;
+
+  --alert-error-bg: #3B1A1C;
+  --alert-error-glass: rgba(59, 26, 28, 0.94);
+  --alert-error-fg: #FF8585;
+  --alert-error-border: #D4312C;
+
+  --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-pill: 0 4px 16px rgba(0, 0, 0, 0.42);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.34);
+  --shadow-pin: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
