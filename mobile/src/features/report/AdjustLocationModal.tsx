@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { OsmMap } from '@/components/map/OsmMap';
 import { formatCoords, placeName } from '@/lib/geocode';
+import { isInSea } from '@/lib/sea';
 import type { LatLng } from '@/lib/types';
 import { makeStyles, radii, spacing, type } from '@/theme';
 
@@ -28,6 +29,7 @@ export function AdjustLocationModal({ initial, onCancel, onConfirm }: Props) {
   const [center, setCenter] = useState<LatLng>(initial);
   const [place, setPlace] = useState<string | null>(null);
   const lookup = useRef(0);
+  const atSea = isInSea(center);
 
   // Name the place under the pin once the map stops moving.
   useEffect(() => {
@@ -73,7 +75,19 @@ export function AdjustLocationModal({ initial, onCancel, onConfirm }: Props) {
           <Text style={styles.place} numberOfLines={1}>
             {place ?? formatCoords(center)}
           </Text>
-          <Button label="Use this location" onPress={() => onConfirm(center)} />
+          {atSea && (
+            <Text style={styles.seaText} accessibilityRole="alert">
+              The pin is in the sea. Move it onto land.
+            </Text>
+          )}
+          <Button
+            label="Use this location"
+            onPress={() =>
+              atSea
+                ? Alert.alert('This location is in the sea', 'Move the map so the pin is on land.')
+                : onConfirm(center)
+            }
+          />
         </View>
       </View>
     </Modal>
@@ -124,4 +138,5 @@ const useStyles = makeStyles((colors) => ({
   },
   hint: { ...type.subhead, color: colors.textSecondary },
   place: { ...type.subheadStrong, color: colors.ink, marginBottom: spacing.xs },
+  seaText: { ...type.footnote, color: colors.red },
 }));

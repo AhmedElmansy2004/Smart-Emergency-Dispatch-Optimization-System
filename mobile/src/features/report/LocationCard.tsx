@@ -15,12 +15,14 @@ const PREVIEW_DELTA = 0.004;
 
 type Props = {
   location: ReportLocation;
+  /** The point is in the sea: reporting stays blocked until the pin is moved onto land. */
+  atSea: boolean;
   onAdjust: () => void;
   onRetry: () => void;
 };
 
 /** Penpot "location / map preview" plus the address row under it. */
-export function LocationCard({ location, onAdjust, onRetry }: Props) {
+export function LocationCard({ location, atSea, onAdjust, onRetry }: Props) {
   const styles = useStyles();
   const ready = location.status === 'ready';
 
@@ -66,6 +68,12 @@ export function LocationCard({ location, onAdjust, onRetry }: Props) {
           <Text style={styles.adjustText}>Adjust</Text>
         </Pressable>
       </View>
+
+      {atSea && (
+        <Text style={styles.seaText} accessibilityRole="alert">
+          This spot is in the sea. Tap Adjust and move the pin onto land.
+        </Text>
+      )}
 
       {location.status === 'denied' && (
         <View style={styles.problem}>
@@ -144,4 +152,5 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.5 },
   problem: { marginTop: spacing.md, gap: spacing.md },
   problemText: { ...type.subhead, color: colors.textSecondary },
+  seaText: { ...type.footnote, color: colors.red, marginTop: spacing.sm },
 }));

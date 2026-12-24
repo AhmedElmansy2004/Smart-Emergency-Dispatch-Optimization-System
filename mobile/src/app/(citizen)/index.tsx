@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountButton } from '@/components/AccountButton';
@@ -12,10 +12,12 @@ import { LocationCard } from '@/features/report/LocationCard';
 import { useReportLocation } from '@/features/report/useReportLocation';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { isInSea } from '@/lib/sea';
 import type { Severity } from '@/lib/types';
 import { makeStyles, spacing, type } from '@/theme';
 
 const MAX_DESCRIPTION = 280;
+const SEA_MESSAGE = "Can't report from the sea. Tap Adjust above and move the pin onto land.";
 
 /** 6 decimals ≈ 11 cm, plenty for a report. */
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
@@ -33,10 +35,15 @@ export default function ReportScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const atSea = location.status === 'ready' && isInSea(location.coords);
   const canSend = location.status === 'ready' && severity != null && description.trim().length > 0;
 
   const send = async () => {
     if (!canSend || sending || location.status !== 'ready') return;
+    if (atSea) {
+      Alert.alert('This location is in the sea', SEA_MESSAGE);
+      return;
+    }
     setSending(true);
     setError(null);
     try {
@@ -72,7 +79,7 @@ export default function ReportScreen() {
         </Text>
 
         <Text style={[styles.section, styles.firstSection]}>Location</Text>
-        <LocationCard location={location} onAdjust={() => setAdjusting(true)} onRetry={retry} />
+        <LocationCard location={location} atSea={atSea} onAdjust={() => setAdjusting(true)} onRetry={retry} />
 
         <Text style={[styles.section, styles.severitySection]}>How serious is it?</Text>
         <SeverityPicker value={severity} onChange={setSeverity} disabled={sending} />
@@ -92,9 +99,9 @@ export default function ReportScreen() {
 
         <View style={styles.spacer} />
 
-        {!!error && (
+        {(atSea || !!error) && (
           <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {error}
+            {atSea ? SEA_MESSAGE : error}
           </Text>
         )}
         <Button label="Send report" variant="danger" loading={sending} disabled={!canSend} onPress={send} />
