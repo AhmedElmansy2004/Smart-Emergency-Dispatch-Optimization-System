@@ -1,0 +1,13 @@
+{
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://headed-shut-ellipse.ngrok-free.dev",
+        "EXPO_PUBLIC_WS_URL": "wss://headed-shut-ellipse.ngrok-free.dev/ws",
+        "EXPO_PUBLIC_OSRM_URL": "http://192.168.2.100:5000"
+      }
+    }
+  }
+}
