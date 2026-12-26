@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AdminStats, IncidentResponse, OperatorResponse } from '../../types/dispatch';
-import { computeAgingPriority, formatIncidentCode, formatOperatorLabel } from '../../types/dispatch';
+import { computeAgingPriority, formatAssignment, formatIncidentCode } from '../../types/dispatch';
 
 /**
  * Concentric 16px Pinned Read-Only MySQL TX Footer
@@ -8,11 +8,13 @@ import { computeAgingPriority, formatIncidentCode, formatOperatorLabel } from '.
  */
 export function PinnedTxFooter({
   incident,
+  etaSeconds,
   operators,
   stats,
   nowMs
 }: {
   incident: IncidentResponse | null;
+  etaSeconds: number | null;
   operators: OperatorResponse[];
   stats: AdminStats;
   nowMs: number;
@@ -72,7 +74,7 @@ export function PinnedTxFooter({
         >
           {isPending
             ? `${stats.availableUnits} free ${stats.availableUnits === 1 ? 'unit' : 'units'}`
-            : `${formatOperatorLabel(incident.operatorId, operators)} · ${incident.etaSeconds ?? 26}s`}
+            : formatAssignment(incident, operators, etaSeconds)}
         </span>
       </div>
 

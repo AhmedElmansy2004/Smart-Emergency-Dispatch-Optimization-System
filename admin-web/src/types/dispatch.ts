@@ -244,3 +244,19 @@ export function formatOperatorLabel(
   }
   return `OP-${operatorId.replace(/[^0-9a-z]/gi, '').slice(0, 4).toUpperCase()}`;
 }
+
+/** "Operator 21 · 12s", "Operator 21 · 1m 05s", "Operator 21 · Arrived", or only the name while the time is unknown */
+export function formatAssignment(
+  incident: IncidentResponse,
+  operators: ReadonlyArray<Pick<OperatorResponse, 'operatorId' | 'callsign'>>,
+  etaSeconds: number | null
+): string {
+  const label = formatOperatorLabel(incident.operatorId, operators);
+  if (incident.status === 'ARRIVED') return `${label} · Arrived`;
+  if (etaSeconds === null) return label;
+  const eta =
+    etaSeconds < 60
+      ? `${etaSeconds}s`
+      : `${Math.floor(etaSeconds / 60)}m ${String(etaSeconds % 60).padStart(2, '0')}s`;
+  return `${label} · ${eta}`;
+}

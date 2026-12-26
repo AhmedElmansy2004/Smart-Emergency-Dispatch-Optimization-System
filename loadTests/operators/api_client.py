@@ -89,3 +89,5 @@ class OperatorClient:
     async def connect_websocket(self):
         ws_url = self.base_url.replace("http", "ws", 1) + "/ws"
         return await self.session.ws_connect(ws_url, params={"token": self.token})
+    
+    # can not send a header in the websocket

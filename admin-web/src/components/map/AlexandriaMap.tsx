@@ -5,7 +5,7 @@ import type { LngLat } from '../../api/routingApi';
 import { trimRouteFromPoint } from '../../api/routingApi';
 import type { IncidentResponse, OperatorResponse } from '../../types/dispatch';
 import type { ThemeMode } from '../../types/map';
-import { computeAgingPriority, formatIncidentCode, formatOperatorLabel } from '../../types/dispatch';
+import { computeAgingPriority, formatIncidentCode, formatAssignment } from '../../types/dispatch';
 import {
   ALEXANDRIA_CENTER,
   ALEXANDRIA_DEFAULT_ZOOM,
@@ -34,6 +34,7 @@ interface AlexandriaMapProps {
   operators: OperatorResponse[];
   selectedIncidentId: string | null;
   activeRoadCoords?: LngLat[] | null;
+  selectedEtaSeconds?: number | null;
   onSelectIncident?: (incidentId: string) => void;
   clusterMode?: boolean;
   interactive?: boolean;
@@ -337,6 +338,7 @@ export function AlexandriaMap({
   operators,
   selectedIncidentId,
   activeRoadCoords = null,
+  selectedEtaSeconds = null,
   onSelectIncident,
   clusterMode = false,
   interactive = true,
@@ -530,7 +532,7 @@ export function AlexandriaMap({
           title: `${formatIncidentCode(selectedIncident.incidentId)} · ${selectedIncident.district ?? 'Alexandria'}`,
           right: isPending
             ? `PRI ${priority.toFixed(2)} · Pending`
-            : `${formatOperatorLabel(selectedIncident.operatorId, operators)} · ${selectedIncident.etaSeconds ?? 26}s`,
+            : formatAssignment(selectedIncident, operators, selectedEtaSeconds),
           isUrgent: isPending
         };
       })()

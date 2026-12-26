@@ -88,10 +88,16 @@ export function UnitsListView({
                     </span>
                     <span
                       className="mono"
-                      title={op.assignedIncidentId ?? undefined}
+                      title={op.status === 'BUSY' ? op.assignedIncidentId ?? undefined : undefined}
                       style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-text)' }}
                     >
-                      {op.assignedIncidentId ? formatIncidentCode(op.assignedIncidentId) : 'Standby'}
+                      {op.status === 'BUSY'
+                        ? op.assignedIncidentId
+                          ? formatIncidentCode(op.assignedIncidentId)
+                          : '—'
+                        : op.status === 'AVAILABLE'
+                          ? 'Standby'
+                          : ''}
                     </span>
                   </div>
                 </button>

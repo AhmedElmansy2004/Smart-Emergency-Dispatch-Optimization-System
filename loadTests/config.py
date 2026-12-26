@@ -16,9 +16,9 @@ ON_SCENE_MIN = 0  # (sec)
 ON_SCENE_MAX = 2  # (sec)
 
 SMOKE = {
-    "simulated_operators": 10,
-    "incidents": 10,
-    "time_window": 5,  # (sec)
+    "simulated_operators": 40,
+    "incidents": 50,
+    "time_window": 60,  # (sec)
 }
 
 BASELINE = {

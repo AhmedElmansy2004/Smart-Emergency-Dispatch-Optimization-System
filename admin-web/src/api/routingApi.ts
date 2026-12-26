@@ -135,6 +135,37 @@ export function trimRouteFromPoint(
   return { remaining, offRouteMeters: bestDist, remainingFraction };
 }
 
+/** Operators drive at 120 km/h, same speed as the mobile app and the load test (metres per second). */
+export const OPERATOR_SPEED_MPS = 120 / 3.6;
+
+/** Street distance (in meters) still to drive: from the route point closest to the operator to the end. */
+export function remainingRouteMeters(coords: LngLat[], currentPos: LngLat): number {
+  const kx = Math.cos((currentPos[1] * Math.PI) / 180);
+  let bestOff = Infinity;
+  let remaining = 0;
+  let lengthSoFar = 0;
+  for (let i = coords.length - 2; i >= 0; i--) {
+    // Walk from the destination backwards, so lengthSoFar is the way left after this street segment
+    const a = coords[i];
+    const b = coords[i + 1];
+    const dx = (b[0] - a[0]) * kx;
+    const dy = b[1] - a[1];
+    const lenSq = dx * dx + dy * dy;
+    const t =
+      lenSq > 0
+        ? Math.min(1, Math.max(0, ((currentPos[0] - a[0]) * kx * dx + (currentPos[1] - a[1]) * dy) / lenSq))
+        : 0;
+    const closest: LngLat = [a[0] + (b[0] - a[0]) * t, a[1] + dy * t];
+    const off = distanceMeters(closest, currentPos);
+    if (off < bestOff) {
+      bestOff = off;
+      remaining = lengthSoFar + distanceMeters(closest, b);
+    }
+    lengthSoFar += distanceMeters(a, b);
+  }
+  return remaining;
+}
+
 /**
  * Interpolates a smooth [lng, lat] coordinate at fraction t in [0, 1] along a road polyline.
  */

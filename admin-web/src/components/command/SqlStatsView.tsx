@@ -57,7 +57,7 @@ export function SqlStatsView({
         <h2 style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
           Response time (SQL aggregation)
         </h2>
-        <MetricRow label="Average assignment latency" value={formatDurationMmSs(stats.avgResponseSec)} />
+        <MetricRow label="Average response time" value={formatDurationMmSs(stats.avgResponseSec)} />
         <MetricRow label="Fastest response (Min)" value={formatCompactDuration(stats.minResponseSec)} />
         <MetricRow label="Slowest response (Max)" value={formatCompactDuration(stats.maxResponseSec)} />
         <MetricRow label="Throughput (Incidents / hr)" value={stats.incidentsPerHour.toLocaleString()} />

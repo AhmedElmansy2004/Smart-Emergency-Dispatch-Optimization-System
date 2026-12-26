@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAdminSnapshot, fetchBackendAdminStats, mapBackendAdminStats } from '../api/adminApi';
 import { DispatchSocketClient } from '../api/dispatchSocket';
 import { IS_MOCK_MODE } from '../api/httpClient';
-import { fetchRoadRoute, trimRouteFromPoint, type RoadRoute } from '../api/routingApi';
+import {
+  fetchRoadRoute,
+  OPERATOR_SPEED_MPS,
+  remainingRouteMeters,
+  trimRouteFromPoint,
+  type RoadRoute
+} from '../api/routingApi';
 import { AdminSessionPill } from '../components/command/AdminSessionPill';
 import type { QueueFilter } from '../components/command/IncidentQueue';
 import { LeftCommandSheet, type SheetTab } from '../components/command/LeftCommandSheet';
@@ -59,6 +65,30 @@ function buildEmptyLiveSnapshot(): AdminSnapshot {
   };
 }
 
+function countUnits(operators: OperatorResponse[]) {
+  return {
+    availableUnits: operators.filter((o) => o.status === 'AVAILABLE').length,
+    busyUnits: operators.filter((o) => o.status === 'BUSY').length,
+    offDutyUnits: operators.filter((o) => o.status === 'OFF_DUTY').length
+  };
+}
+
+/**
+ * MySQL changes the incident and its operator in one transaction, so an incident event also tells us
+ * the operator's new state. No need to wait for the operator's next location update.
+ */
+function applyIncidentToOperators(operators: OperatorResponse[], inc: IncidentResponse): OperatorResponse[] {
+  if (inc.status === 'PENDING') return operators;
+  return operators.map((op): OperatorResponse => {
+    if (inc.status === 'RESOLVED') {
+      if (op.assignedIncidentId !== inc.incidentId) return op;
+      return { ...op, assignedIncidentId: null, status: op.status === 'BUSY' ? 'AVAILABLE' : op.status };
+    }
+    if (op.operatorId !== inc.operatorId) return op;
+    return { ...op, assignedIncidentId: inc.incidentId, status: 'BUSY' };
+  });
+}
+
 function upsertIncident(prev: AdminSnapshot, incoming: IncidentResponse): AdminSnapshot {
   const idx = prev.incidents.findIndex((i) => i.incidentId === incoming.incidentId);
   const nextIncidents =
@@ -66,11 +96,14 @@ function upsertIncident(prev: AdminSnapshot, incoming: IncidentResponse): AdminS
       ? prev.incidents.map((i, k) => (k === idx ? { ...i, ...incoming } : i))
       : [incoming, ...prev.incidents];
   const active = nextIncidents.filter((i) => i.status !== 'RESOLVED');
+  const nextOperators = applyIncidentToOperators(prev.operators, incoming);
   return {
     ...prev,
     incidents: active,
+    operators: nextOperators,
     stats: {
       ...prev.stats,
+      ...countUnits(nextOperators),
       activeIncidents: active.length,
       pendingIncidents: active.filter((i) => i.status === 'PENDING').length,
       assignedIncidents: active.filter((i) => i.status === 'ASSIGNED').length,
@@ -131,9 +164,6 @@ function upsertOperator(
           }
         ];
 
-  const availableUnits = nextOperators.filter((o) => o.status === 'AVAILABLE').length;
-  const busyUnits = nextOperators.filter((o) => o.status === 'BUSY').length;
-  const offDutyUnits = nextOperators.filter((o) => o.status === 'OFF_DUTY').length;
   const totalUnits = Math.max(prev.stats.totalUnits, nextOperators.length);
 
   return {
@@ -141,9 +171,7 @@ function upsertOperator(
     operators: nextOperators,
     stats: {
       ...prev.stats,
-      availableUnits,
-      busyUnits,
-      offDutyUnits,
+      ...countUnits(nextOperators),
       totalUnits
     },
     syncedAt: new Date().toISOString()
@@ -257,6 +285,22 @@ export function CommandMapPage() {
       cancelled = true;
     };
   }, [selectedIncident?.incidentId, selectedIncident?.operatorId, snapshot.operators]);
+
+  // Real arrival time: street distance left from the operator's live position, at the operators' speed
+  const selectedEtaSeconds = useMemo(() => {
+    if (!selectedIncident || selectedIncident.status !== 'ASSIGNED') return null;
+    if (
+      !activeRoad ||
+      activeRoad.incidentId !== selectedIncident.incidentId ||
+      activeRoad.operatorId !== selectedIncident.operatorId
+    ) {
+      return null;
+    }
+    const op = snapshot.operators.find((o) => o.operatorId === selectedIncident.operatorId);
+    if (!op || !Number.isFinite(op.latitude) || !Number.isFinite(op.longitude)) return null;
+    const meters = remainingRouteMeters(activeRoad.route.coordinates, [op.longitude, op.latitude]);
+    return Math.max(1, Math.round(meters / OPERATOR_SPEED_MPS));
+  }, [selectedIncident, activeRoad, snapshot.operators]);
 
   // Mock live 2.5s telemetry loop OR real Spring Boot REST + /ws incremental event wiring
   useEffect(() => {
@@ -445,6 +489,7 @@ export function CommandMapPage() {
             ? activeRoad.route.coordinates
             : null
         }
+        selectedEtaSeconds={selectedEtaSeconds}
         onSelectIncident={handleSelectIncidentById}
         clusterMode={profile === 'stress' || snapshot.incidents.length >= 80}
         onMapReady={(handle) => {
@@ -462,6 +507,7 @@ export function CommandMapPage() {
         queueFilter={queueFilter}
         onQueueFilterChange={setQueueFilter}
         selectedIncident={selectedIncident}
+        selectedEtaSeconds={selectedEtaSeconds}
         onSelectIncident={handleSelectIncident}
         onFocusUnit={handleFocusUnit}
         nowMs={nowMs}

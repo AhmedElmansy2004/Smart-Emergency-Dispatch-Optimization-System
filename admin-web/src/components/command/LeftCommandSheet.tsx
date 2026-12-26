@@ -17,6 +17,7 @@ interface LeftCommandSheetProps {
   queueFilter: QueueFilter;
   onQueueFilterChange: (next: QueueFilter) => void;
   selectedIncident: IncidentResponse | null;
+  selectedEtaSeconds: number | null;
   onSelectIncident: (inc: IncidentResponse) => void;
   onFocusUnit: (op: OperatorResponse) => void;
   nowMs: number;
@@ -38,6 +39,7 @@ export function LeftCommandSheet({
   queueFilter,
   onQueueFilterChange,
   selectedIncident,
+  selectedEtaSeconds,
   onSelectIncident,
   onFocusUnit,
   nowMs,
@@ -123,7 +125,13 @@ export function LeftCommandSheet({
       )}
 
       {/* Pinned 16px concentric MySQL TX read-only footer */}
-      <PinnedTxFooter incident={selectedIncident} operators={operators} stats={stats} nowMs={nowMs} />
+      <PinnedTxFooter
+        incident={selectedIncident}
+        etaSeconds={selectedEtaSeconds}
+        operators={operators}
+        stats={stats}
+        nowMs={nowMs}
+      />
     </aside>
   );
 }

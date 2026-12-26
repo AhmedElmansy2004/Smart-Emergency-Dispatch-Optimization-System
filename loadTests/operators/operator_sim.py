@@ -198,7 +198,7 @@ class FakeOperator:
 
 # time one api call and remember how long it took in ms
 async def timed(name, call):
-    begin = time.perf_counter()
+    begin = time.perf_counter() # timer in seconds
     result = await call
     timings.setdefault(name, []).append((time.perf_counter() - begin) * 1000)
     return result
