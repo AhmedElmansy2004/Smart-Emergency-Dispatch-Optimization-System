@@ -1,6 +1,10 @@
 # Smart Emergency Dispatch Optimization System
 
-<video src="docs/demo.mp4" poster="docs/images/dashboard.jpg" controls width="100%"></video>
+
+
+https://github.com/user-attachments/assets/e44254d9-15c5-4e0c-a227-d79051dd98b9
+
+
 
 **[▶ Watch the full demo](docs/demo.mp4)** (2:36, no sound)
 
