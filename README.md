@@ -6,7 +6,6 @@ https://github.com/user-attachments/assets/e44254d9-15c5-4e0c-a227-d79051dd98b9
 
 
 
-**[▶ Watch the full demo](docs/demo.mp4)** (2:36, no sound)
 
 Citizens report emergencies, and the system sends the nearest free operator within milliseconds. Admins watch it all on a live map of Alexandria, Egypt.
 
